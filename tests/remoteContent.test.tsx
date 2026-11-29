@@ -4,6 +4,10 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const index = JSON.parse(fs.readFileSync("public/catalog-index.json", "utf8"));
+const directory = {
+  schemaVersion: 1,
+  topicIds: ["danae", "rembrandt-self-portraits"],
+};
 const revision = index.detailBase.split("/")[1];
 const base = "https://assets.example/where-is-art/content/";
 const release = `${base}releases/${revision}/`;
@@ -31,6 +35,7 @@ it("loads the remote pointer and index, then only the selected detail in that pi
   const fetcher = vi
     .fn()
     .mockResolvedValueOnce(response(pointer))
+    .mockResolvedValueOnce(response(directory))
     .mockResolvedValueOnce(response(index))
     .mockResolvedValueOnce(response(detail));
   vi.stubGlobal("fetch", fetcher);
@@ -47,6 +52,7 @@ it("loads the remote pointer and index, then only the selected detail in that pi
   await waitFor(() => expect(view.result.current.catalog.data).toBeDefined());
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
     `${base}current.json`,
+    `${base}topic-directory.json`,
     `${release}catalog-index.json`,
   ]);
   expect(fetcher.mock.calls[0][1]).toMatchObject({ cache: "no-cache" });
@@ -54,13 +60,16 @@ it("loads the remote pointer and index, then only the selected detail in that pi
   await waitFor(() =>
     expect(view.result.current.detail.data?.work.id).toBe("mona"),
   );
-  expect(fetcher.mock.calls[2][0]).toBe(
+  expect(fetcher.mock.calls[3][0]).toBe(
     `${release}${index.detailBase}mona.json`,
   );
   const second = renderHook(() => useContent());
   await waitFor(() => expect(second.result.current.data).toBeDefined());
-  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(fetcher).toHaveBeenCalledTimes(4);
   expect(view.result.current.catalog.data?.contentBase).toBe(release);
+  expect(view.result.current.catalog.data?.directoryTopicIds).toEqual(
+    directory.topicIds,
+  );
 });
 
 it.each([
@@ -75,7 +84,7 @@ it.each([
     const { loadCatalog } =
       await import("../src/infrastructure/contentDelivery");
     await expect(loadCatalog()).rejects.toThrow();
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
   },
 );
 
@@ -85,6 +94,7 @@ it("rejects an index whose details belong to another revision", async () => {
     vi
       .fn()
       .mockResolvedValueOnce(response(pointer))
+      .mockResolvedValueOnce(response(directory))
       .mockResolvedValueOnce(
         response({
           ...index,
@@ -100,8 +110,10 @@ it("does not cache a failed index, and retries the pointer to recover a newly pu
   const fetcher = vi
     .fn()
     .mockResolvedValueOnce(response(pointer))
+    .mockResolvedValueOnce(response(directory))
     .mockResolvedValueOnce({ ok: false })
     .mockResolvedValueOnce(response(pointer))
+    .mockResolvedValueOnce(response(directory))
     .mockResolvedValueOnce(response(index));
   vi.stubGlobal("fetch", fetcher);
   const { loadCatalog } = await import("../src/infrastructure/contentDelivery");
@@ -109,8 +121,25 @@ it("does not cache a failed index, and retries the pointer to recover a newly pu
   await expect(loadCatalog()).resolves.toMatchObject({ contentBase: release });
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
     `${base}current.json`,
+    `${base}topic-directory.json`,
     `${release}catalog-index.json`,
     `${base}current.json`,
+    `${base}topic-directory.json`,
     `${release}catalog-index.json`,
   ]);
+});
+
+it("rejects a directory entry absent from the pinned catalog", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(response(pointer))
+      .mockResolvedValueOnce(
+        response({ schemaVersion: 1, topicIds: ["missing-topic"] }),
+      )
+      .mockResolvedValueOnce(response(index)),
+  );
+  const { loadCatalog } = await import("../src/infrastructure/contentDelivery");
+  await expect(loadCatalog()).rejects.toThrow("内容数据校验未通过");
 });

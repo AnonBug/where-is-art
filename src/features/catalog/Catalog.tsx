@@ -15,15 +15,7 @@ import { ArtworkImage, EmptyState, Icon, IconButton } from "../../shared/ui";
 import s from "./Catalog.module.scss";
 import { AiSearch, useAiSearch } from "./AiSearch";
 import searchStyles from "./AiSearch.module.scss";
-
-// Keep the public directory curated as the content feed gains import batches.
-const directoryTopicIds = [
-  "rembrandt-self-portraits",
-  "cats-in-art",
-  "stories-of-zeus",
-  "rococo-myth-and-love",
-  "danae",
-];
+import localDirectory from "../../../content/topic-directory.json";
 
 export function ArtworkList({
   data,
@@ -140,7 +132,7 @@ export function Catalog({
   const directoryArtists = data.artists.filter(
     (artist) => artist.directoryVisible !== false,
   );
-  const directoryTopics = directoryTopicIds
+  const directoryTopics = (data.directoryTopicIds ?? localDirectory.topicIds)
     .map((id) => data.topics.find((topic) => topic.id === id))
     .filter((topic) => topic !== undefined);
   const topic = data.topics.find((t) => t.id === topicId);

@@ -131,6 +131,7 @@ export type ImageAsset = z.infer<typeof imageSchema>;
 // Browsing needs only identifiers, captions, thumbnails and map relations.
 // Reading and viewing a work loads its complete metadata separately.
 export const browseAtlasSchema = atlasSchema.extend({
+  directoryTopicIds: z.array(z.string()).optional(),
   artworks: z.array(
     atlasSchema.shape.artworks.element
       .pick({

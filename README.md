@@ -4,7 +4,7 @@ React + TypeScript 的名画收藏地图，采用 Sass Modules、MapLibre GL JS 
 
 [在线浏览](https://anonbug.github.io/where-is-art/) · [GitHub 仓库](https://github.com/AnonBug/where-is-art)
 
-2026-11-29 专题目录按顺序仅展示「伦勃朗的自画像」「名画里的猫猫」「宙斯的故事」「洛可可的神话与爱情」「达那厄」。入口 ID 与顺序维护于 `src/features/catalog/Catalog.tsx`，作品、介绍与专题选目仍读取线上内容；补录批次不自动成为公开专题入口。
+2026-11-29 专题目录按顺序仅展示「伦勃朗的自画像」「名画里的猫猫」「宙斯的故事」「洛可可的神话与爱情」「达那厄」。入口 ID 与顺序维护于 `content/topic-directory.json`，发布后网站与小程序读取同一份 OSS 配置；作品、介绍与专题选目仍读取线上内容。入库批次不保存在 topics 中。
 
 ### 访问统计（2026-11-25）
 
@@ -412,3 +412,5 @@ node scripts/deploy-ai-search.mjs
 2026-11-22「达那厄」扩充为14幅、10位画家：保留提香五个版本与伦勃朗一幅，新增戈萨尔特、柯雷乔、丁托列托、霍尔齐乌斯、真蒂莱斯基父女、克里姆特和席勒各一幅。新增七位画家的资料设为 `directoryVisible: false`；克里姆特复用既有目录。导读维护于 `content/artwork-guides/danae-overrides.json`，选目与依据见 `curation.danae`。克里姆特和席勒的私人收藏作品没有未经核实的馆点。图片保留实际像素，柯雷乔与席勒当前图源为标准清晰度，不作放大。此开关涉及前端代码，首次上线须同时发布前端与内容；仅发布内容到旧前端时，旧前端仍会列出这些画家。
 
 本次发布同时将线上已有的蒙克及洛可可作品同步回编辑源文件，保留所有原有记录与图片地址；只新增达那厄专题的八件作品。
+
+2026-11-29：专题目录的可见名单与顺序改为读取 OSS `content/topic-directory.json`，与“看会儿画”微信小程序共用。源文件为 `content/topic-directory.json`，本地内容模式使用该文件。更改可见名单时先发布所需作品/专题内容，再校验 ID 并发布目录配置（JSON、no-cache）；不需要重新部署客户端。完整 topics 保留正式专题供原有链接访问，入库/补图批次必须从 topics 删除，发布器会拒绝批次 ID。

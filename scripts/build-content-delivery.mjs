@@ -18,6 +18,10 @@ export function contentRevision(data) {
 }
 
 export function createCatalogIndex(data, revision = contentRevision(data)) {
+  assert(
+    !data.topics.some((topic) => /-\d{8}-batch-\d+$/.test(topic.id)),
+    "入库批次不能作为专题发布；请从 topics 移除批次记录，保留作品及媒体数据。",
+  );
   const detailBase = `artwork-details/${revision}/`;
   return {
     version: data.version,
