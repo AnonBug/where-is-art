@@ -43,6 +43,12 @@ export function createCatalogLoader({
     const cached = bases.get(revision);
     if (cached && (cached.textReady || now() < cached.retryAt)) return cached;
     if (pending.has(revision)) return pending.get(revision);
+    if (!cached) {
+      // A prepared release now represents tens of thousands of works. Drop
+      // prior releases before loading another, rather than retaining three.
+      bases.clear();
+      catalogs.clear();
+    }
     const task = (async () => {
       const data =
         cached?.data ||
@@ -60,8 +66,8 @@ export function createCatalogLoader({
         corpus = { schemaVersion: 1, revision, documents: [] };
         textReady = false;
       }
-      if (bases.size >= 3) bases.delete(bases.keys().next().value);
       const base = { data, corpus, textReady, retryAt: now() + textRetryMs };
+      bases.clear();
       bases.set(revision, base);
       return base;
     })();
@@ -84,6 +90,7 @@ export function createCatalogLoader({
         ...catalogs.get(cacheKey),
         visualStale: snapshot?.stale || false,
       };
+    catalogs.clear();
     const catalog = prepareCatalog(
       data,
       revision,
@@ -91,7 +98,6 @@ export function createCatalogLoader({
     );
     catalog.visualRevision = snapshot?.revision || "none";
     catalog.textReady = textReady;
-    if (catalogs.size >= 3) catalogs.delete(catalogs.keys().next().value);
     catalogs.set(cacheKey, catalog);
     return { ...catalog, visualStale: snapshot?.stale || false };
   };

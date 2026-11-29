@@ -33,6 +33,23 @@ const event = (query, mode = "ai") => ({
 });
 
 describe("search text release availability", () => {
+  it("reloads an older release instead of retaining multiple large catalog versions", async () => {
+    const otherRevision = "b".repeat(20);
+    const fetchJson = vi.fn(async (url) => {
+      const id = url.match(/releases\/([a-f0-9]{20})\//)[1];
+      return url.endsWith("catalog-index.json")
+        ? { ...data, detailBase: `artwork-details/${id}/` }
+        : { ...corpus, revision: id };
+    });
+    const load = createCatalogLoader({ fetchJson });
+    await load(revision);
+    await load(revision);
+    expect(fetchJson).toHaveBeenCalledTimes(2);
+    await load(otherRevision);
+    await load(revision);
+    expect(fetchJson).toHaveBeenCalledTimes(6);
+  });
+
   it("serves title search with CORS without downloading a full catalog when the text artifact is missing", async () => {
     const fetchJson = vi.fn(async (url) => {
       if (url.endsWith("catalog-index.json")) return data;
