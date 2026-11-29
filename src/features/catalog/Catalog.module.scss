@@ -5,6 +5,7 @@
   flex-direction: column;
   background: var(--paper);
   min-height: 0;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 .brand {
   display: flex;
@@ -307,48 +308,6 @@
     margin-top: 5px;
   }
 }
-.footnote {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 10px;
-  padding: 12px;
-  letter-spacing: 0.4px;
-}
-.analyticsNotice {
-  width: 100%;
-  text-align: center;
-  summary {
-    cursor: pointer;
-  }
-  p {
-    text-align: left;
-    line-height: 1.65;
-    margin: 8px 0 0;
-  }
-  button {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  button:disabled {
-    cursor: default;
-    text-decoration: none;
-  }
-}
-.dot {
-  width: 3px;
-  height: 3px;
-  background: var(--green);
-  border-radius: 100%;
-}
 @media (max-width: 1023px), (pointer: coarse) {
   .brand {
     padding: calc(14px + env(safe-area-inset-top)) 18px 12px;
@@ -392,10 +351,6 @@
     small {
       font-size: 13px;
     }
-  }
-  .footnote {
-    padding-bottom: calc(12px + env(safe-area-inset-bottom));
-    font-size: 11px;
   }
   .workRow {
     padding: 19px 25px;

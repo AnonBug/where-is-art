@@ -15,7 +15,6 @@ import { ArtworkImage, EmptyState, Icon, IconButton } from "../../shared/ui";
 import s from "./Catalog.module.scss";
 import { AiSearch, useAiSearch } from "./AiSearch";
 import searchStyles from "./AiSearch.module.scss";
-import { AnalyticsNotice } from "./AnalyticsNotice";
 
 export function ArtworkList({
   data,
@@ -158,7 +157,7 @@ export function Catalog({
     <aside className={s.catalog} aria-label="名画目录">
       <div className={s.brand}>
         <img src={assetUrl("brand/logo.png")} alt="珍珠耳环猫 Logo" />
-        <span>名画在哪里</span>
+        <span>看会儿画</span>
         {compact && (
           <IconButton icon="map" label="查看当前分布" onClick={onMap} />
         )}
@@ -175,7 +174,7 @@ export function Catalog({
             className={searchStyles.entry}
             onClick={() => useAiSearch.setState({ open: true })}
           >
-            <Icon name="search" size={16} />
+            <Icon name="search" size={14} />
             <span>描述你想找的画</span>
             <small>AI 搜索</small>
           </button>
@@ -352,11 +351,6 @@ export function Catalog({
           )}
         </>
       )}
-      <div className={s.footnote}>
-        <span>循着画作，走近收藏之地</span>
-        <span className={s.dot} /> <span>持续收录中</span>
-        <AnalyticsNotice />
-      </div>
     </aside>
   );
 }

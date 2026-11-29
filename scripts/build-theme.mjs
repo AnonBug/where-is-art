@@ -9,7 +9,7 @@ await fs.writeFile(
 const style = JSON.parse(
   await fs.readFile("content/map-style-base.json", "utf8"),
 );
-style.name = "名画在哪里 · 青绿";
+style.name = "看会儿画 · 青绿";
 style.layers = style.layers.filter(
   (layer) =>
     layer.type !== "raster" &&

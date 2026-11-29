@@ -125,7 +125,7 @@ export function AtlasApp() {
         state: location.state,
       });
   }, [location.pathname, location.search, location.state, navigate]);
-  const title = data ? scopeLabel(data, scope) : "名画在哪里";
+  const title = data ? scopeLabel(data, scope) : "看会儿画";
   const go = useCallback(
     (pathname: string, extra: Record<string, string> = {}, replace = false) => {
       returnFocus.current =
@@ -255,15 +255,15 @@ export function AtlasApp() {
   useEffect(() => {
     document.title =
       summary && (isDetail || isViewer)
-        ? `${summary.title} · 名画在哪里`
-        : `${title} · 名画在哪里`;
+        ? `${summary.title} · 看会儿画`
+        : `${title} · 看会儿画`;
   }, [summary, isDetail, isViewer, title]);
   if (!data)
     return (
       <main className={s.app}>
         <div className={s.loading}>
           <img src={assetUrl("brand/logo.png")} alt="" />
-          <h1>名画在哪里</h1>
+          <h1>看会儿画</h1>
           {error ? (
             <>
               <p role="alert">{error}</p>

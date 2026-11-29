@@ -19,7 +19,7 @@ export function analyticsPage(
   const query = new URLSearchParams(search);
   const page = (url: string, title: string) => ({
     url: `/where-is-art/#${url}`,
-    title: `${title} · 名画在哪里`,
+    title: `${title} · 看会儿画`,
   });
   if (!path.length || path[0] === "venues") return;
   if (path[0] === "catalog" && categories[path[1]])
