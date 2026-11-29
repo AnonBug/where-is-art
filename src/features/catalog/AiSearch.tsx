@@ -80,7 +80,10 @@ export function AiSearch({
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   const visibleResult = result?.revision === revision ? result : null;
-  async function search(value: string, mode: "ai" | "keyword" = "ai") {
+  const works = (visibleResult?.results ?? [])
+    .map((item) => data.artworks.find((work) => work.id === item.id))
+    .filter((work) => work !== undefined);
+  async function search(value: string) {
     if (!value.trim() || busy) return;
     useAiSearch.setState({ query: value, result: null });
     setError("");
@@ -100,7 +103,7 @@ export function AiSearch({
         body: JSON.stringify({
           query: value.trim(),
           revision,
-          mode,
+          mode: "ai",
           visualAnnotations: true,
         }),
         signal: controller.signal,
@@ -144,22 +147,21 @@ export function AiSearch({
         >
           <Icon name="back" size={16} /> 返回目录
         </button>
-        <h1>想找哪一幅画？</h1>
-        <p>描述想看的画面、情绪，也可以找画家、收藏地点与故事。</p>
         <form
+          role="search"
           onSubmit={(event) => {
             event.preventDefault();
             void search(query);
           }}
           className={s.form}
         >
-          <label htmlFor="art-ai-query">搜索全部作品</label>
           <textarea
             id="art-ai-query"
+            aria-label="搜索全部作品"
             rows={2}
             maxLength={200}
             value={query}
-            placeholder="例如：有孤独感的画，但不要惊恐"
+            placeholder="描述你想找的画"
             onChange={(event) =>
               useAiSearch.setState({ query: event.target.value })
             }
@@ -176,31 +178,14 @@ export function AiSearch({
           />
           <button type="submit" disabled={busy || !query.trim()}>
             <Icon name="search" size={16} />
-            {busy ? "正在查找…" : "AI 搜索"}
+            {busy ? "正在查找…" : "搜索"}
           </button>
         </form>
-        {!visibleResult && !busy && !error && (
-          <div className={s.examples} aria-label="搜索示例">
-            {["有孤独感的画作", "一个人但很自在的画", "宙斯化作金雨的画"].map(
-              (text) => (
-                <button key={text} onClick={() => void search(text)}>
-                  {text}
-                  <Icon name="chevron" size={12} />
-                </button>
-              ),
-            )}
-          </div>
-        )}
-        <p className={s.coverage}>
-          {visibleResult?.visualCount !== undefined
-            ? `画面与情绪搜索目前覆盖 ${visibleResult.visualCount} 幅标注作品。感受因人而异。`
-            : "画面与情绪搜索持续收录中，搜索后显示当前标注覆盖数量。感受因人而异。"}
-        </p>
       </div>
       <div className={s.results} aria-busy={busy}>
         {busy && (
           <p className={s.status} role="status">
-            正在检索作品资料，并核对相关文字依据…
+            正在查找…
           </p>
         )}
         {error && (
@@ -209,109 +194,39 @@ export function AiSearch({
             <button onClick={() => void search(query)}>重试</button>
           </div>
         )}
-        {visibleResult && (
-          <>
-            <div className={s.status} role="status">
-              <strong>
-                {visibleResult.total
-                  ? `找到 ${visibleResult.total} 幅${visibleResult.semantic ? "有文字依据的" : ""}作品`
-                  : "暂未找到匹配作品"}
-              </strong>
-              <p>{visibleResult.message}</p>
-              {visibleResult.total > 30 && (
-                <p>先展示前 30 幅，可补充条件缩小范围。</p>
-              )}
-              {visibleResult.total === 0 && (
-                <p>
-                  试试更具体的人物、情节或画面线索；没有文字依据的作品可能不会出现。
-                </p>
-              )}
-            </div>
-            {visibleResult.results.map((item) => {
-              const work = data.artworks.find((w) => w.id === item.id);
-              if (!work) return null;
-              return (
-                <article key={item.id} className={s.result}>
-                  <button
-                    className={s.card}
-                    onClick={() => {
-                      trackSearchSelection(work);
-                      onSelect(work);
-                    }}
-                  >
-                    <span className={s.thumb}>
-                      <ArtworkImage
-                        src={primaryImage(data, item.id)?.thumbnail.url}
-                        alt=""
-                        loading="lazy"
-                      />
-                    </span>
-                    <span className={s.copy}>
-                      <strong>{work.title}</strong>
-                      <small>{artistLabel(data, work)}</small>
-                      <small>
-                        {workVenues(data, work.id)
-                          .map((v) => v.name)
-                          .join(" · ") || "收藏地点未详"}
-                      </small>
-                      {item.reason && (
-                        <span className={s.reason}>{item.reason}</span>
-                      )}
-                    </span>
-                    <Icon name="chevron" size={14} />
-                  </button>
-                  {(item.evidence
-                    ? [item.evidence, ...(item.supportingEvidence || [])]
-                    : []
-                  ).map((evidence, index) => (
-                    <details key={index} className={s.evidence}>
-                      <summary>
-                        <span>
-                          {evidence.label} · {index ? "补充依据" : "原文依据"}
-                        </span>
-                        <q>{evidence.text}</q>
-                        <small>
-                          {evidence.field.startsWith("visual_")
-                            ? "展开标注与对应画面"
-                            : "展开原文与参考来源"}
-                        </small>
-                      </summary>
-                      <div className={s.sources}>
-                        {evidence.field.startsWith("visual_") && (
-                          <small className={s.annotationNote}>
-                            根据画面生成的 AI 标注，情绪为可能的观看感受。
-                          </small>
-                        )}
-                        {evidence.sources.length ? (
-                          evidence.sources.map((source) => (
-                            <a
-                              key={source.url}
-                              href={source.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {source.label}
-                              <Icon name="external" size={12} />
-                            </a>
-                          ))
-                        ) : (
-                          <small>站内作品资料，暂无外部来源链接</small>
-                        )}
-                      </div>
-                    </details>
-                  ))}
-                </article>
-              );
-            })}
-            <button
-              className={s.keyword}
-              disabled={busy}
-              onClick={() => void search(query, "keyword")}
-            >
-              按关键词重新搜索
-            </button>
-          </>
+        {visibleResult && !works.length && (
+          <p className={s.status} role="status">
+            暂未找到匹配作品
+          </p>
         )}
+        {works.map((work) => (
+          <button
+            key={work.id}
+            className={s.card}
+            onClick={() => {
+              trackSearchSelection(work);
+              onSelect(work);
+            }}
+          >
+            <span className={s.thumb}>
+              <ArtworkImage
+                src={primaryImage(data, work.id)?.thumbnail.url}
+                alt=""
+                loading="lazy"
+              />
+            </span>
+            <span className={s.copy}>
+              <strong>{work.title}</strong>
+              <small>{artistLabel(data, work)}</small>
+              <small>
+                {workVenues(data, work.id)
+                  .map((venue) => venue.name)
+                  .join(" · ") || "收藏地点未详"}
+              </small>
+            </span>
+            <Icon name="chevron" size={14} />
+          </button>
+        ))}
       </div>
     </section>
   );
