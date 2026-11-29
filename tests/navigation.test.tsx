@@ -361,13 +361,15 @@ describe("navigation contracts", () => {
       if (!compact)
         expect(await screen.findByText("地图作品数：6756")).toBeTruthy();
       await user.click(screen.getByRole("button", { name: "专题" }));
-      await user.click(screen.getByRole("button", { name: /山水之间/ }));
+      await user.click(screen.getByRole("button", { name: /达那厄/ }));
       if (!compact)
-        expect(await screen.findByText("地图作品数：10")).toBeTruthy();
+        expect(await screen.findByText("地图作品数：14")).toBeTruthy();
       screen.getByLabelText("作品列表").scrollTop = 250;
-      await user.click(screen.getByRole("button", { name: /事茗图卷\s*唐寅/ }));
+      await user.click(
+        screen.getByRole("button", { name: /达娜厄.*提香.*普拉多博物馆/ }),
+      );
       expect(screen.getByTestId("route").textContent).toContain(
-        "/artworks/tang-yin-02/view?scope=topic%3Alandscape",
+        "/artworks/titian-q14425553/view?scope=topic%3Adanae",
       );
       expect(screen.queryByRole("heading", { name: "作品信息" })).toBeNull();
       expect(await screen.findByLabelText("测试看画器")).toBeTruthy();
@@ -381,7 +383,7 @@ describe("navigation contracts", () => {
       await user.click(screen.getByRole("button", { name: "退出看画" }));
       expect(screen.queryByRole("heading", { name: "作品信息" })).toBeNull();
       expect(screen.getByTestId("route").textContent).toContain(
-        "/topics/landscape",
+        "/topics/danae",
       );
       expect(screen.getByLabelText("作品列表").scrollTop).toBe(250);
     },
@@ -500,12 +502,12 @@ describe("navigation contracts", () => {
     const user = userEvent.setup();
     mount();
     await user.click(screen.getByRole("button", { name: "专题" }));
-    await user.click(screen.getByRole("button", { name: /山水之间/ }));
+    await user.click(screen.getByRole("button", { name: /达那厄/ }));
     await user.click(screen.getByRole("button", { name: "查看专题整体分布" }));
     await user.click(await screen.findByRole("button", { name: "地图博物馆" }));
     await user.click(screen.getByRole("button", { name: "返回目录" }));
     expect(screen.getByTestId("route").textContent).toContain(
-      "/topics/landscape?",
+      "/topics/danae?",
     );
     await user.click(screen.getByRole("button", { name: "返回专题" }));
     expect(screen.getByTestId("route").textContent).toContain(

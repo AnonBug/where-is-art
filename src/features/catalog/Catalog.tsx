@@ -16,6 +16,15 @@ import s from "./Catalog.module.scss";
 import { AiSearch, useAiSearch } from "./AiSearch";
 import searchStyles from "./AiSearch.module.scss";
 
+// Keep the public directory curated as the content feed gains import batches.
+const directoryTopicIds = [
+  "rembrandt-self-portraits",
+  "cats-in-art",
+  "stories-of-zeus",
+  "rococo-myth-and-love",
+  "danae",
+];
+
 export function ArtworkList({
   data,
   works,
@@ -131,6 +140,9 @@ export function Catalog({
   const directoryArtists = data.artists.filter(
     (artist) => artist.directoryVisible !== false,
   );
+  const directoryTopics = directoryTopicIds
+    .map((id) => data.topics.find((topic) => topic.id === id))
+    .filter((topic) => topic !== undefined);
   const topic = data.topics.find((t) => t.id === topicId);
   const topicWorks = topic ? scopeWorks(data, `topic:${topic.id}`) : [];
   const scrollRef = useSavedScroll(`catalog:${tab}`);
@@ -270,7 +282,7 @@ export function Catalog({
                 </div>
               )}
               {tab === "topics"
-                ? data.topics.map((topic) => (
+                ? directoryTopics.map((topic) => (
                     <button
                       key={topic.id}
                       className={s.topic}

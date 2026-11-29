@@ -4,6 +4,8 @@ React + TypeScript 的名画收藏地图，采用 Sass Modules、MapLibre GL JS 
 
 [在线浏览](https://anonbug.github.io/where-is-art/) · [GitHub 仓库](https://github.com/AnonBug/where-is-art)
 
+2026-11-29 专题目录按顺序仅展示「伦勃朗的自画像」「名画里的猫猫」「宙斯的故事」「洛可可的神话与爱情」「达那厄」。入口 ID 与顺序维护于 `src/features/catalog/Catalog.tsx`，作品、介绍与专题选目仍读取线上内容；补录批次不自动成为公开专题入口。
+
 ### 访问统计（2026-11-25）
 
 备案过渡期使用 Umami Cloud Hobby 免费版（美国 Oregon 区域），[统计后台](https://cloud.umami.is/analytics/us/websites/8eb9eaf5-f557-4262-aefe-f3ea7aeada0a) 通过创建站点时使用的 Google 账号登录。账户时区为 `Asia/Shanghai`；按“今天”或自选日期查看访客与浏览量，页面排行切到标题可读到画作、画家和专题名称。免费额度及保留时间以 [Umami 当前套餐](https://umami.is/pricing) 为准；页面、事件及自定义属性都会消耗额度。
