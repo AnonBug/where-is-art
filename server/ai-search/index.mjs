@@ -7,8 +7,7 @@ import {
   normalize,
 } from "./search.mjs";
 import { reserveQuota } from "./quota.mjs";
-import { createHash } from "node:crypto";
-import { CORPUS_FILE, createSearchCorpus } from "./corpus.mjs";
+import { CORPUS_FILE } from "./corpus.mjs";
 import { addVisualAnnotations } from "./visual.mjs";
 import { createVisualLoader } from "./visual-source.mjs";
 import {
@@ -34,38 +33,37 @@ async function getJson(url) {
 export function createCatalogLoader({
   fetchJson = getJson,
   loadVisual = createVisualLoader(),
+  now = Date.now,
+  textRetryMs = 30_000,
 } = {}) {
   const catalogs = new Map(),
     bases = new Map(),
     pending = new Map();
   async function loadBase(revision) {
-    if (bases.has(revision)) return bases.get(revision);
+    const cached = bases.get(revision);
+    if (cached && (cached.textReady || now() < cached.retryAt)) return cached;
     if (pending.has(revision)) return pending.get(revision);
     const task = (async () => {
-      const data = await fetchJson(
-        `${ROOT}releases/${revision}/catalog-index.json`,
-      );
+      const data =
+        cached?.data ||
+        (await fetchJson(`${ROOT}releases/${revision}/catalog-index.json`));
       if (data.detailBase !== `artwork-details/${revision}/`)
         throw new Error("Revision mismatch");
-      let corpus;
+      let corpus,
+        textReady = true;
       try {
         corpus = await fetchJson(`${ROOT}releases/${revision}/${CORPUS_FILE}`);
       } catch (error) {
         if (error.status !== 404) throw error;
-        const full = await fetchJson(
-          `${ROOT}releases/${revision}/catalog.json`,
-        );
-        const digest = createHash("sha256")
-          .update("art-atlas-content-v1\n")
-          .update(JSON.stringify(full))
-          .digest("hex")
-          .slice(0, 20);
-        if (digest !== revision) throw new Error("Revision mismatch");
-        corpus = createSearchCorpus(full, revision);
+        // Full catalogs can exhaust the function's memory. Keep identity and
+        // visual search available until the release's text artifact is ready.
+        corpus = { schemaVersion: 1, revision, documents: [] };
+        textReady = false;
       }
       if (bases.size >= 3) bases.delete(bases.keys().next().value);
-      bases.set(revision, { data, corpus });
-      return { data, corpus };
+      const base = { data, corpus, textReady, retryAt: now() + textRetryMs };
+      bases.set(revision, base);
+      return base;
     })();
     pending.set(revision, task);
     try {
@@ -79,19 +77,20 @@ export function createCatalogLoader({
     if (!/^[a-f0-9]{20}$/.test(revision)) throw new Error("Invalid revision");
     // Always check the remote visual TTL before reusing a prepared catalog.
     const snapshot = visual ? await loadVisual() : null;
-    const cacheKey = `${revision}:${snapshot?.revision || "none"}`;
+    const { data, corpus, textReady } = await loadBase(revision);
+    const cacheKey = `${revision}:${textReady}:${snapshot?.revision || "none"}`;
     if (catalogs.has(cacheKey))
       return {
         ...catalogs.get(cacheKey),
         visualStale: snapshot?.stale || false,
       };
-    const { data, corpus } = await loadBase(revision);
     const catalog = prepareCatalog(
       data,
       revision,
       snapshot ? addVisualAnnotations(data, corpus, snapshot) : corpus,
     );
     catalog.visualRevision = snapshot?.revision || "none";
+    catalog.textReady = textReady;
     if (catalogs.size >= 3) catalogs.delete(catalogs.keys().next().value);
     catalogs.set(cacheKey, catalog);
     return { ...catalog, visualStale: snapshot?.stale || false };
@@ -251,11 +250,15 @@ export function createHandler({
               visualStale: catalog.visualStale || false,
             }
           : {};
-      const freshnessNote = catalog.visualStale
+      const visualNote = catalog.visualStale
         ? catalog.visualCount
           ? " 视觉标注更新暂时不可用，当前使用最近一次成功读取的版本。"
           : " 视觉标注暂时无法读取，本次仅检索原有作品资料。"
         : "";
+      const freshnessNote =
+        (catalog.textReady === false
+          ? " 作品文字索引正在更新，本次可按画名、画家、收藏地和现有视觉标注搜索。"
+          : "") + visualNote;
       const fallback = (message) =>
         reply(200, {
           ...keywordSearch(catalog, query),
@@ -269,7 +272,7 @@ export function createHandler({
         return fallback(
           "按关键词匹配画名、馆藏和已收录的作品文字与标注，未进行 AI 语义核对",
         );
-      const cacheKey = `${catalog.revision}:${input.visualAnnotations === true}:${catalog.visualRevision || "none"}:${Boolean(catalog.visualStale)}:${normalize(query)}`;
+      const cacheKey = `${catalog.revision}:${catalog.textReady !== false}:${input.visualAnnotations === true}:${catalog.visualRevision || "none"}:${Boolean(catalog.visualStale)}:${normalize(query)}`;
       const cached = cache.get(cacheKey);
       if (cached && now() - cached.time < 3600_000)
         return reply(200, { ...cached.result, cached: true });
