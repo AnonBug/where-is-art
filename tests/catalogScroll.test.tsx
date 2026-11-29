@@ -50,7 +50,7 @@ describe("independent directory folders and saved scroll", () => {
   it("opens topics without requiring period expansion state", () => {
     useSession.setState({ tab: "topics" });
     mount();
-    expect(screen.getByText(data.topics[0].title)).toBeTruthy();
+    expect(screen.getByText("伦勃朗的自画像")).toBeTruthy();
   });
 
   it.each([true, false])(
