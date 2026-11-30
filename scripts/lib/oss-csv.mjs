@@ -1,3 +1,4 @@
+import { publicAssetUrl } from "../../server/ai-search/asset-origin.mjs";
 import assert from "node:assert/strict";
 
 // RFC 4180 fields, including the BOM, escaped quotes and embedded newlines in
@@ -48,13 +49,16 @@ export function parseCsv(text) {
 }
 
 export const ossBase =
-  "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/";
+  "https://assets.halfbvg.com/where-is-art/";
 export const imageColumns = [
   "缩略图 OSS 链接",
   "预览图 OSS 链接",
   "完整图 OSS 链接",
 ];
+export const isOssMediaUrl = (url) => publicAssetUrl(url).startsWith(ossBase);
+
 export function mediaPath(url) {
+  url = publicAssetUrl(url);
   assert.ok(url.startsWith(ossBase), `Unexpected asset host: ${url}`);
   const path = url.slice(ossBase.length);
   assert.match(path, /^media\/[a-zA-Z0-9_/-]+\.(?:jpg|webp)$/);

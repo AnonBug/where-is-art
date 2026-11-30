@@ -13,6 +13,11 @@ import { artworkDownload } from "../src/domain/artworkDownload";
 const rows: Record<string, string>[] = parseCsv(
   readFileSync("content/imports/oss-image-upgrades-2026-11-13.csv", "utf8"),
 );
+const deliveryUrl = (url: string) =>
+  url.replace(
+    "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/",
+    "https://assets.halfbvg.com/",
+  );
 const data = atlasSchema.parse(
   JSON.parse(readFileSync("public/catalog.json", "utf8")),
 );
@@ -21,16 +26,16 @@ afterEach(cleanup);
 it("reconciles all 187 IDs, keeps each image role distinct, and preserves supplied provenance", () => {
   expect(rows).toHaveLength(187);
   expect(new Set(rows.map((row) => row["作品ID"])).size).toBe(187);
-  // Absolute supplied URLs must remain valid even if an asset-base setting changes.
+  // Historical absolute delivery URLs use the bound alias independently of the relative asset base.
   vi.stubEnv("VITE_ASSET_BASE_URL", "https://example.test/unrelated/");
   try {
     for (const row of rows) {
       const work = data.artworks.find((work) => work.id === row["作品ID"])!;
       const image = primaryImage(data, work.id)!;
       expect(work.artistIds).toContain(row["画家"]);
-      expect(assetUrl(image.delivery.url)).toBe(row["当前完整图"]);
-      expect(assetUrl(image.preview.url)).toBe(row["预览图"]);
-      expect(assetUrl(image.thumbnail.url)).toBe(row["缩略图"]);
+      expect(assetUrl(image.delivery.url)).toBe(deliveryUrl(row["当前完整图"]));
+      expect(assetUrl(image.preview.url)).toBe(deliveryUrl(row["预览图"]));
+      expect(assetUrl(image.thumbnail.url)).toBe(deliveryUrl(row["缩略图"]));
       expect(
         new Set([image.delivery.url, image.preview.url, image.thumbnail.url])
           .size,
@@ -42,7 +47,9 @@ it("reconciles all 187 IDs, keeps each image role distinct, and preserves suppli
       expect(image.licenseLabel).toBe(row["许可"]);
       expect(image.licenseUrl).toBe(row["许可地址"]);
       expect(image.usageTerms).toBe(row["使用条件"]);
-      expect(artworkDownload(work, image)?.href).toBe(row["当前完整图"]);
+      expect(artworkDownload(work, image)?.href).toBe(
+        deliveryUrl(row["当前完整图"]),
+      );
       expect(artworkDownload(work, image)?.label).toBe("下载图片");
     }
   } finally {
@@ -64,14 +71,14 @@ it.each(["raphael", "manet", "monet", "van-gogh", "gauguin", "mondrian"])(
       />,
     );
     expect(container.querySelector("img")?.getAttribute("src")).toBe(
-      row["缩略图"],
+      deliveryUrl(row["缩略图"]),
     );
     rerender(<ArtworkDetails data={data} work={work} onVenue={vi.fn()} />);
     expect(container.querySelector("img")?.getAttribute("src")).toBe(
-      row["预览图"],
+      deliveryUrl(row["预览图"]),
     );
     const download = screen.getByRole("link", { name: /^下载图片：/ });
-    expect(download.getAttribute("href")).toBe(row["当前完整图"]);
+    expect(download.getAttribute("href")).toBe(deliveryUrl(row["当前完整图"]));
     expect(download.getAttribute("download")).not.toContain("原图");
   },
 );

@@ -11,7 +11,7 @@ import {
 } from "../server/ai-search/corpus.mjs";
 
 const root =
-  "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/content/";
+  "https://assets.halfbvg.com/where-is-art/content/";
 const pointer = await (await fetch(`${root}current.json`)).json();
 const revision =
   process.argv.find((x) => /^[a-f0-9]{20}$/.test(x)) || pointer.revision;

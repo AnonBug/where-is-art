@@ -1,3 +1,4 @@
+import { publicAssetUrl } from "./asset-origin.mjs";
 import { createHash } from "node:crypto";
 import { VISUAL_ROOT, ASSET_ROOT, visualPassages } from "./visual.mjs";
 
@@ -29,7 +30,8 @@ const fields = [
 
 export function sourceUrl(value, base = VISUAL_ROOT) {
   if (!text(value, 1500)) throw new Error("Invalid annotation URL");
-  const url = new URL(value, base);
+  base = publicAssetUrl(base);
+  const url = new URL(publicAssetUrl(value), base);
   if (
     !url.href.startsWith(base) ||
     url.username ||
@@ -122,7 +124,7 @@ export function batchEntries(annotations, manifest, manifestUrl) {
     if (
       !text(work.image_id, 200) ||
       !text(work.image_url, 1500) ||
-      !work.image_url.startsWith(ASSET_ROOT) ||
+      !publicAssetUrl(work.image_url).startsWith(ASSET_ROOT) ||
       !shaPattern.test(work.image_sha256)
     )
       throw new Error("Invalid annotation image");
@@ -177,7 +179,7 @@ export function createVisualLoader({
   ttl = VISUAL_REFRESH_MS,
   pointerUrl = VISUAL_POINTER,
 } = {}) {
-  sourceUrl(pointerUrl);
+  pointerUrl = sourceUrl(pointerUrl);
   let snapshot = null,
     nextCheck = 0,
     pending = null,

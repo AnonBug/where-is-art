@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { VISUAL_ROOT } from "./visual.mjs";
 import {
   VISUAL_POINTER,
+  sourceUrl,
   createVisualLoader,
   registryRevision,
   sha256,
@@ -84,6 +85,39 @@ function setup() {
 }
 
 describe("OSS visual annotation refresh", () => {
+  it("loads legacy registry URLs through the bound domain without changing hashes or revision", async () => {
+    const s = setup();
+    const current = s.batch("legacy", [garden]);
+    const legacy = Object.fromEntries(
+      Object.entries(current).map(([key, value]) => [
+        key,
+        value.replace(
+          "https://assets.halfbvg.com",
+          "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com",
+        ),
+      ]),
+    );
+    s.publish([legacy]);
+    const snapshot = await s.load();
+    expect(snapshot.revision).toBe(registryRevision([legacy]));
+    expect(snapshot.entries).toHaveLength(1);
+    expect(snapshot.entries[0].annotationUrl.startsWith(VISUAL_ROOT)).toBe(
+      true,
+    );
+    expect(
+      s.fetcher.mock.calls.every(([url]) => url.startsWith(VISUAL_ROOT)),
+    ).toBe(true);
+    expect(snapshot.entries[0].work.image_url).toBe(garden.image_url);
+  });
+  it("rejects aliases outside the exact annotation origin and directory", () => {
+    for (const url of [
+      "https://assets.halfbvg.com.evil.test/where-is-art/annotations/visual-semantics/a.json",
+      "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/media/a.json",
+      "https://assets.halfbvg.com/where-is-art/annotations/visual-semantics/a.json?x=1",
+    ])
+      expect(() => sourceUrl(url)).toThrow();
+  });
+
   it("adds a remote batch after TTL without re-fetching unchanged batches, and retains per-batch source links", async () => {
     const s = setup(),
       first = s.batch("first", [garden]),

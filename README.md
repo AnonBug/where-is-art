@@ -95,7 +95,8 @@ npm run content:check:remote        # 验证当前版本和 CORS
 
 应用路由及 JS/CSS 构建产物仍由 `PAGES_BASE_PATH`（Vite `base`）控制。`VITE_ASSET_BASE_URL` 控制图片、缩略图、预览、DZI/瓦片、地图样式 JSON 和品牌图；`VITE_CONTENT_BASE_URL` 单独控制版本入口与目录资料，当前为同一 OSS 前缀下的 `content/`。第三方地图服务及馆方来源链接保持原地址。
 
-- 开发和生产构建默认读取随项目维护的 `.env`，当前使用 `https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/`。
+- 开发和生产构建默认读取随项目维护的 `.env`，当前使用 `https://assets.halfbvg.com/where-is-art/`。
+- `assets.halfbvg.com` 是同一 OSS bucket 的 HTTPS 公共域名，图片和内容路径、版本不变。历史清单中的原 OSS 地址在读取时兼容转换；上传仍走 `oss://halfbvg-art-assets` 与 `cn-shanghai`，无需复制图片或重发内容。
 - `.env.local` 可以覆盖默认地址；恢复本地媒体后将 `VITE_ASSET_BASE_URL` 留空，即使用本地 `public/`，自动跟随应用子路径。干净克隆不包含图片，不设置覆盖即可使用 OSS。
 - Vite 在构建时写入此配置；修改后需重启开发服务或重新构建。`.env.local` 可用于本机覆盖，shell 环境变量优先于所有 `.env` 文件。
 
@@ -349,7 +350,7 @@ npm run preview
 
 请求示例：`{"query":"有孤独感的画作","revision":"f037e97c404b757e47c4","mode":"ai","visualAnnotations":true}`。网页自动传入当前目录版本；不传 `revision` 时读取线上 `current.json`。接口只返回最多 30 个真实作品 ID、匹配依据和总数，不提供通用聊天或实时展出。关键词模式 `mode: "keyword"` 不调用模型。不发送 `visualAnnotations:true` 的旧客户端继续使用原有文字证据，避免新证据类型影响已打开的旧页面。
 
-视觉标注由 OSS 的[统一清单](https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/annotations/visual-semantics/current.json)管理，函数从清单中的各批 `manifest.json`、`annotations.json` 读取数据，不再打包标注副本。首批 100 幅和拉斐尔 193 幅整图标注共 293 幅；缺图和仅参考图记录不作为全图视觉证据。最初的 100 幅快照仅留在 `tests/fixtures/visual-search/` 作回归测试，不进入函数部署包。
+视觉标注由 OSS 的[统一清单](https://assets.halfbvg.com/where-is-art/annotations/visual-semantics/current.json)管理，函数从清单中的各批 `manifest.json`、`annotations.json` 读取数据，不再打包标注副本。首批 100 幅和拉斐尔 193 幅整图标注共 293 幅；缺图和仅参考图记录不作为全图视觉证据。最初的 100 幅快照仅留在 `tests/fixtures/visual-search/` 作回归测试，不进入函数部署包。
 
 搜索实例在请求时最多每 60 秒检查一次清单；首次请求直接读取。清单更新后验证版本摘要、各批 SHA-256 与字段结构，合并后整批切换；同一作品 ID 以后列批次为准。准备好的检索目录和查询结果缓存都包含标注版本，已有作品新增标注也会生效，不需要更新作品目录版本或部署代码。读取失败时使用该实例上次成功读取的版本并提示；冷启动还没有有效版本时，仅搜索原有作品资料并提示。网络故障恢复后重试。
 
@@ -358,8 +359,8 @@ npm run preview
 后续新增标注：先上传完整批次（合集、清单与逐幅文件），再注册清单。发布命令读取 OSS 并校验所有活动批次，备份旧入口、更新统一清单并回读验证；按单一发布者流程使用，发现校验期间清单变化会拒绝覆盖，重跑即可合并。新批次上传到任意目录不会自动注册，须把此命令作为标注发布流程的最后一步：
 
 ```sh
-npm run annotations:prepare -- 'https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/annotations/visual-semantics/批次目录/manifest.json'
-npm run annotations:publish -- 'https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/annotations/visual-semantics/批次目录/manifest.json'
+npm run annotations:prepare -- 'https://assets.halfbvg.com/where-is-art/annotations/visual-semantics/批次目录/manifest.json'
+npm run annotations:publish -- 'https://assets.halfbvg.com/where-is-art/annotations/visual-semantics/批次目录/manifest.json'
 ```
 
 后续搜索会在一分钟缓存到期后的下一次请求自动获取新增标注，无需重新部署函数或网页。注册器支持本次随机抽样清单，以及包含 `annotated_whole`、`missing_image`、`reference_only` 状态的画家批次清单。格式细节与回退方式见 [OSS 标注发布说明](docs/visual-annotation-publishing.md)。

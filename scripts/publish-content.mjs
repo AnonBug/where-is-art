@@ -1,3 +1,4 @@
+import { ossDestination } from "./lib/oss-destination.mjs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -178,15 +179,7 @@ if (mode === "--verify") {
     `准备 ${files.length} 个 JSON；gzip 合计 ${(files.reduce((sum, file) => sum + file.gzipBytes, 0) / 1e6).toFixed(2)} MB。`,
   );
   if (mode === "--publish") {
-    const match = base.hostname.match(
-      /^([a-z0-9-]+)\.oss-([a-z0-9-]+)\.aliyuncs\.com$/,
-    );
-    assert(
-      match,
-      "Publisher requires an OSS bucket endpoint, not a custom domain",
-    );
-    const [, bucket, region] = match;
-    const destination = `oss://${bucket}${base.pathname}`;
+    const { destination, region } = ossDestination(base);
     async function upload(source, target, immutable) {
       const args = [
         "ossutil",
