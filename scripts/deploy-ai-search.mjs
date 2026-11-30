@@ -140,6 +140,7 @@ try {
       "corpus.mjs",
       "retrieval.mjs",
       "visual.mjs",
+      "asset-origin.mjs",
       "visual-source.mjs",
       "package.json",
       "package-lock.json",

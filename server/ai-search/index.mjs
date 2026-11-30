@@ -17,7 +17,7 @@ import {
 } from "./retrieval.mjs";
 
 const ROOT =
-  "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/content/";
+  "https://assets.halfbvg.com/where-is-art/content/";
 
 async function getJson(url) {
   const response = await fetch(url, {

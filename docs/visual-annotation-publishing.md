@@ -9,7 +9,7 @@
 3. 运行发布命令（把它加入标注上传流程的最后一步）：
 
 ```sh
-npm run annotations:publish -- 'https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/annotations/visual-semantics/批次目录/manifest.json'
+npm run annotations:publish -- 'https://assets.halfbvg.com/where-is-art/annotations/visual-semantics/批次目录/manifest.json'
 ```
 
 可一次传入多个清单。`annotations:prepare` 使用相同参数，只校验并在 `output/visual-registry/` 生成清单，不改 OSS。标注发布命令复用本机已登录的阿里云 CLI，无需模型密钥。

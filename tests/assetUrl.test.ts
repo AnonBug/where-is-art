@@ -45,3 +45,15 @@ it.each([
   vi.stubEnv("VITE_ASSET_BASE_URL", "https://assets.example/where-is-art/");
   expect(assetUrl(url)).toBe(url);
 });
+
+it("migrates only the exact legacy OSS prefix and keeps image paths and queries", () => {
+  vi.stubEnv("VITE_ASSET_BASE_URL", "https://example.test/unrelated/");
+  expect(
+    assetUrl(
+      "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/media/a/detail.dzi?v=1",
+    ),
+  ).toBe("https://assets.halfbvg.com/where-is-art/media/a/detail.dzi?v=1");
+  const other =
+    "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com.evil.test/where-is-art/a.webp";
+  expect(assetUrl(other)).toBe(other);
+});

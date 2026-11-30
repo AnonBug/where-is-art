@@ -306,7 +306,13 @@ export const artistLabel = (
     .join("、");
 export function assetUrl(url: string) {
   // JSON media paths are relative to public/, never to the catalog URL or route.
-  // Keep external URLs (including data/blob and protocol-relative URLs) intact.
+  // Historical catalogs contain absolute URLs for our original OSS endpoint.
+  // Migrate only that exact prefix; preserve third-party provenance URLs.
+  const legacy =
+    "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/";
+  if (url.startsWith(legacy))
+    return `https://assets.halfbvg.com/where-is-art/${url.slice(legacy.length)}`;
+  // Keep other external URLs (including data/blob and protocol-relative URLs) intact.
   if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(url)) return url;
   const base =
     import.meta.env.VITE_ASSET_BASE_URL?.trim() || import.meta.env.BASE_URL;

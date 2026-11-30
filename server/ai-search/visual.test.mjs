@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { addVisualAnnotations as addSnapshot } from "./visual.mjs";
+import { publicAssetUrl } from "./asset-origin.mjs";
 import { batchEntries } from "./visual-source.mjs";
 import { readFileSync } from "node:fs";
 const VISUAL_SOURCE =
@@ -62,6 +63,22 @@ const plan = (terms) =>
   );
 
 describe("visual annotation search", () => {
+  it("matches new-domain catalog images to unchanged legacy annotation manifests", () => {
+    const migrated = structuredClone(data);
+    for (const image of migrated.images)
+      image.thumbnail.url = publicAssetUrl(image.thumbnail.url);
+    expect(addVisualAnnotations(migrated, empty).visualCount).toBe(100);
+    expect(
+      corpus.documents.every((doc) =>
+        doc.passages.every((p) =>
+          p.sources.every((source) =>
+            source.url.startsWith("https://assets.halfbvg.com/"),
+          ),
+        ),
+      ),
+    ).toBe(true);
+  });
+
   it("accepts a bounded surplus of recall synonyms without discarding constraints", () => {
     const terms = [
       "独处",
@@ -105,7 +122,9 @@ describe("visual annotation search", () => {
         expect(doc.passages[0].searchHints).toContain(query);
       for (const p of doc.passages) {
         expect(p.text.length).toBeLessThanOrEqual(500);
-        expect(p.sources[0].url.startsWith(VISUAL_SOURCE)).toBe(true);
+        expect(p.sources[0].url.startsWith(publicAssetUrl(VISUAL_SOURCE))).toBe(
+          true,
+        );
       }
     }
     expect(empty.documents).toHaveLength(0);

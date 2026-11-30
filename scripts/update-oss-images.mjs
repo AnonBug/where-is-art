@@ -1,7 +1,8 @@
+import { publicAssetUrl } from "../server/ai-search/asset-origin.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { parseCsv, mediaPath, ossBase } from "./lib/oss-csv.mjs";
+import { parseCsv, mediaPath, ossBase, isOssMediaUrl } from "./lib/oss-csv.mjs";
 import { validateFiles } from "./lib/media-index.mjs";
 
 // Local references only. Never upload media or fall back to fetching image bodies.
@@ -32,8 +33,8 @@ const manifests = await Promise.all(
   })),
 );
 const index = await read("content/media-index.json");
-const absolute = (url) => (url.startsWith("https:") ? url : ossBase + url);
-const relative = (url) => (url.startsWith(ossBase) ? mediaPath(url) : url);
+const absolute = (url) => (url.startsWith("https:") ? publicAssetUrl(url) : ossBase + url);
+const relative = (url) => (isOssMediaUrl(url) ? mediaPath(url) : url);
 const columns = {
   delivery: "当前完整图",
   preview: "预览图",
@@ -117,10 +118,10 @@ for (const row of rows) {
     );
   }
   const current = absolute(image.delivery.url);
-  if (current === row["当前完整图"]) {
+  if (current === absolute(row["当前完整图"])) {
     if (
       Object.entries(columns).every(
-        ([kind, column]) => absolute(image[kind].url) === row[column],
+        ([kind, column]) => absolute(image[kind].url) === absolute(row[column]),
       )
     ) {
       report.alreadyCurrent++;
@@ -132,7 +133,7 @@ for (const row of rows) {
       });
     continue;
   }
-  if (current !== row["旧完整图"]) {
+  if (current !== absolute(row["旧完整图"])) {
     report.conflicts.push({
       id,
       reason: "当前全图既不是清单旧版也不是新版，需先核对来源及尺寸",
@@ -155,7 +156,7 @@ async function request(url, method) {
   let failure;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const response = await fetch(url, {
+      const response = await fetch(publicAssetUrl(url), {
         method,
         redirect: "error",
         signal: AbortSignal.timeout(20000),

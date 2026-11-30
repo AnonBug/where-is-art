@@ -1,7 +1,8 @@
+import { publicAssetUrl } from "./asset-origin.mjs";
+
 export const VISUAL_ROOT =
-  "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/annotations/visual-semantics/";
-export const ASSET_ROOT =
-  "https://halfbvg-art-assets.oss-cn-shanghai.aliyuncs.com/where-is-art/";
+  "https://assets.halfbvg.com/where-is-art/annotations/visual-semantics/";
+export const ASSET_ROOT = "https://assets.halfbvg.com/where-is-art/";
 
 // Related words improve recall only. The model still checks the complete query
 // against the original evidence. In particular, solitude is not loneliness.
@@ -59,9 +60,10 @@ export function addVisualAnnotations(data, corpus, snapshot) {
       continue;
     const imageDirectory = new URL(
       ".",
-      new URL(image.thumbnail.url, ASSET_ROOT),
+      new URL(publicAssetUrl(image.thumbnail.url), ASSET_ROOT),
     ).href;
-    if (imageDirectory !== new URL(".", work.image_url).href) continue;
+    if (imageDirectory !== new URL(".", publicAssetUrl(work.image_url)).href)
+      continue;
     const passages = visualPassages(annotation, annotationUrl, work.image_url);
     const doc = docs.get(work.artwork_id) || {
       id: work.artwork_id,
@@ -78,9 +80,9 @@ export function visualPassages(annotation, annotationUrl, imageUrl) {
   const sources = [
     {
       label: "AI 标注原文",
-      url: annotationUrl,
+      url: publicAssetUrl(annotationUrl),
     },
-    { label: "对应画面", url: imageUrl },
+    { label: "对应画面", url: publicAssetUrl(imageUrl) },
   ];
   const details = [
     ["主体", annotation.subjects],
