@@ -1,0 +1,109 @@
+name: Deploy server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Separate from Pages; never interrupt an active server publication.
+concurrency:
+  group: server-art
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --ignore-scripts --prefix server/ai-search
+      - run: npm run content:build && git diff --exit-code --stat -- public/catalog.json
+      - run: npm test -- --maxWorkers=2
+      - run: npm run media:check
+      - run: npm run content:check:app
+      - name: Build server site
+        env:
+          PAGES_BASE_PATH: /
+          VITE_UMAMI_WEBSITE_ID: 0d9f3553-fa2f-4e31-805a-169754b0375e
+          VITE_UMAMI_SCRIPT_URL: https://stats.halfbvg.com/script.js
+          VITE_UMAMI_DOMAINS: art.halfbvg.com
+          VITE_TIANDITU_KEY: ${{ secrets.VITE_TIANDITU_KEY }}
+        run: |
+          test -n "$VITE_TIANDITU_KEY" || { echo 'Missing VITE_TIANDITU_KEY repository secret'; exit 1; }
+          npm run build
+      - name: Package static files and deployment marker
+        id: package
+        run: python3 .github/scripts/package-server.py dist server.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-static
+          path: server.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-static
+          path: ${{ runner.temp }}/server-artifact
+      - name: Publish through restricted SSH receiver
+        env:
+          SERVER_DEPLOY_SSH_KEY: ${{ secrets.SERVER_DEPLOY_SSH_KEY }}
+          ARCHIVE_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/server-artifact"
+          printf '%s  server.tar.gz\n' "$ARCHIVE_SHA256" | sha256sum --check --strict
+          test -n "$SERVER_DEPLOY_SSH_KEY" || { echo 'Missing SERVER_DEPLOY_SSH_KEY repository secret'; exit 1; }
+          umask 077
+          ssh_dir="$(mktemp -d "$RUNNER_TEMP/server-ssh.XXXXXX")"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SERVER_DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          unset SERVER_DEPLOY_SSH_KEY
+          # Verified via Alibaba Cloud Command Assistant on 2026-11-30.
+          printf '%s\n' '47.100.48.222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHHOgsX/GnpWXLrNxWA/3mgN9VNNGbb77F9l+zn1bwAR' > "$ssh_dir/known_hosts"
+          ssh -T -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            -o ForwardAgent=no -o ClearAllForwardings=yes \
+            deploy-art@47.100.48.222 \
+            "deploy $GITHUB_SHA $GITHUB_RUN_NUMBER $GITHUB_RUN_ATTEMPT $ARCHIVE_SHA256" < server.tar.gz
+      - name: Confirm public version
+        env:
+          SITE_URL: https://art.halfbvg.com
+        run: |
+          curl --fail --silent --show-error --retry 3 --max-time 30 "$SITE_URL/" > /dev/null
+          curl --fail --silent --show-error --retry 3 --max-time 30 "$SITE_URL/__deployment.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/deployment.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          actual = json.loads((Path(os.environ['RUNNER_TEMP']) / 'deployment.json').read_text())
+          expected = {'repository': os.environ['GITHUB_REPOSITORY'], 'ref': 'refs/heads/main',
+                      'commit': os.environ['GITHUB_SHA'], 'run_number': int(os.environ['GITHUB_RUN_NUMBER']),
+                      'run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT'])}
+          assert actual == expected, f'Public deployment mismatch: {actual}'
+          print(json.dumps(actual))
+          PY

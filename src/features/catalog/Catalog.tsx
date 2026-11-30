@@ -355,6 +355,11 @@ export function Catalog({
           )}
         </>
       )}
+      <footer className={s.registration}>
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+          豫ICP备2026061510号-1
+        </a>
+      </footer>
     </aside>
   );
 }
