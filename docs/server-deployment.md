@@ -11,3 +11,5 @@
 验收必须看 Actions 的 deploy job 成功，并核对 https://art.halfbvg.com/__deployment.json 中 commit 等于 main SHA。`verify` 只检查上传/解包，不能代表部署完成。重跑同一提交使用新的 run_attempt；不要手动伪造较大的 run_number，否则会阻止后续正常发布。
 
 2026-11-30 核验：OSS current `ce474e28bf181072bfe4` 含 41 条 `-\d{8}-batch-\d+$` 内部入库批次，`content:check:app` 必须阻止发布。本机较早的清理产物 `51105e4aff5bdbd397d2` 只有 17,108 件作品，不能覆盖当前 18,029 件作品。内容维护者需以最新内容为基础，仅移除 topics 中的入库批次记录，保留作品、图片及正式专题；按现有发布流程生成、校验并发布新的内容版本。随后重跑 main 上失败的 Deploy server 工作流。此部署变更不写 OSS。
+
+GitHub Pages 与服务器版均上报 `https://stats.halfbvg.com/script.js`，共用名画站点 ID `0d9f3553-fa2f-4e31-805a-169754b0375e`。Pages 的 `.env` 白名单为 `anonbug.github.io`，服务器工作流覆盖为 `art.halfbvg.com`；后台可按 hostname 区分。
