@@ -38,11 +38,13 @@ export function createCatalogIndex(data, revision = contentRevision(data)) {
     })),
     images: data.images
       .filter(({ role }) => role === "whole" || role === "reference")
-      .map(({ id, artworkId, role, thumbnail }) => ({
+      .map(({ id, artworkId, role, thumbnail, publicationStatus, rights }) => ({
         id,
         artworkId,
         role,
         thumbnail: { url: thumbnail.url },
+        // Match the independent publisher while preserving legacy index bytes.
+        ...(rights ? { publicationStatus, rights } : {}),
       })),
     venues: data.venues.map(({ id, name, city, country, coordinates }) => ({
       id,

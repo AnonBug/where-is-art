@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
@@ -15,6 +16,12 @@ import {
   contentRevision,
   createCatalogIndex,
 } from "./build-content-delivery.mjs";
+
+// Formatting a diff of a full remote catalog can exhaust the CI runner.
+// Keep strict equality, but report a bounded error instead of the entire data.
+function assertSame(actual, expected, message) {
+  assert.ok(isDeepStrictEqual(actual, expected), message);
+}
 
 const sha256 = (bytes) =>
   crypto.createHash("sha256").update(bytes).digest("hex");
@@ -36,7 +43,11 @@ export async function checkAppContent({
   // App builds omit content JSON. Require their content snapshot to have been
   // uploaded, while allowing a newer, compatible release to remain live.
   const revision = contentRevision(localCatalog);
-  assert.deepEqual(JSON.parse(localIndex), createCatalogIndex(localCatalog));
+  assertSame(
+    JSON.parse(localIndex),
+    createCatalogIndex(localCatalog),
+    "Local index and catalog differ",
+  );
   const published = await get(
     new URL(`releases/${revision}/catalog-index.json`, base),
   );
@@ -70,7 +81,7 @@ export async function checkAppContent({
     [],
     "Published content has invalid references",
   );
-  assert.deepEqual(
+  assertSame(
     JSON.parse(indexBytes),
     createCatalogIndex(raw),
     "Published index and catalog differ",
@@ -89,10 +100,15 @@ export async function checkAppContent({
       ),
     ),
   );
-  assert.deepEqual(detail.work, first);
-  assert.deepEqual(
+  assertSame(
+    detail.work,
+    first,
+    "Published artwork detail differs from catalog",
+  );
+  assertSame(
     detail.images,
     catalog.images.filter((image) => image.artworkId === first.id),
+    "Published image details differ from catalog",
   );
   return {
     localRevision: revision,

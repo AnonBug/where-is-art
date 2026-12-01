@@ -60,6 +60,53 @@ function fixture(remote = structuredClone(local)) {
 }
 
 describe("app deployment with independently published content", () => {
+  it("accepts published rights metadata without changing legacy index shapes", async () => {
+    const legacy = fixture();
+    expect(legacy.index.images[0]).not.toHaveProperty("rights");
+    expect(legacy.index.images[0]).not.toHaveProperty("publicationStatus");
+    const remote = structuredClone(local);
+    const rights = {
+      version: 1,
+      display: true,
+      download: false,
+      reason: "attribution",
+    };
+    Object.assign(remote.images[0], { publicationStatus: "cleared", rights });
+    const current = fixture(remote);
+    expect(current.index.images[0]).toMatchObject({
+      publicationStatus: "cleared",
+      rights,
+    });
+    await expect(current.check()).resolves.toMatchObject({
+      currentRevision: contentRevision(remote),
+    });
+  });
+
+  it("rejects independently hashed rights changes in the index with a bounded error", async () => {
+    const remote = structuredClone(local);
+    Object.assign(remote.images[0], {
+      rights: {
+        version: 1,
+        display: true,
+        download: false,
+        reason: "attribution",
+      },
+    });
+    const { files, pointer, index, check } = fixture(remote);
+    index.images[0].rights = { ...index.images[0].rights, download: true };
+    files.set(pointer.index, bytes(index));
+    files.set(
+      "current.json",
+      bytes({ ...pointer, indexSha256: digest(bytes(index)) }),
+    );
+    await expect(check()).rejects.toThrow("Published index and catalog differ");
+    try {
+      await check();
+    } catch (error) {
+      expect(String(error).length).toBeLessThan(300);
+    }
+  });
+
   it("accepts the same release and a newer compatible live release", async () => {
     await expect(fixture().check()).resolves.toMatchObject({
       currentRevision: contentRevision(local),
