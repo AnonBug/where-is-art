@@ -5,7 +5,12 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // @ts-expect-error The shared Node import parser is plain JavaScript.
 import { parseCsv } from "../scripts/lib/oss-csv.mjs";
-import { atlasSchema, assetUrl, primaryImage } from "../src/domain/atlas";
+import {
+  artistLabel,
+  atlasSchema,
+  assetUrl,
+  primaryImage,
+} from "../src/domain/atlas";
 import { ArtworkDetails } from "../src/features/artworks/ArtworkDetails";
 import { ArtworkList } from "../src/features/catalog/Catalog";
 import { artworkDownload } from "../src/domain/artworkDownload";
@@ -47,10 +52,12 @@ it("reconciles all 187 IDs, keeps each image role distinct, and preserves suppli
       expect(image.licenseLabel).toBe(row["许可"]);
       expect(image.licenseUrl).toBe(row["许可地址"]);
       expect(image.usageTerms).toBe(row["使用条件"]);
-      expect(artworkDownload(work, image)?.href).toBe(
+      expect(artworkDownload(work, image, artistLabel(data, work))?.href).toBe(
         deliveryUrl(row["当前完整图"]),
       );
-      expect(artworkDownload(work, image)?.label).toBe("下载图片");
+      expect(artworkDownload(work, image, artistLabel(data, work))?.label).toBe(
+        "下载图片",
+      );
     }
   } finally {
     vi.unstubAllEnvs();

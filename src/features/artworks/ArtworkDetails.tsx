@@ -74,6 +74,7 @@ export function ArtworkDetails({
           )}
           <ArtworkDownload
             work={work}
+            artist={artistLabel(data, work)}
             image={image}
             iconOnly
             className={s.previewDownload}

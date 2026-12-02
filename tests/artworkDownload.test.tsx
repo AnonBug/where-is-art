@@ -61,7 +61,9 @@ it.each([
     });
     expect(link.getAttribute("href")).toBe(assetUrl(url));
     expect(link.getAttribute("download")).toBe(
-      id === "mona" ? "蒙娜丽莎-全图-图片.jpg" : "事茗图卷-全图-低清预览.webp",
+      id === "mona"
+        ? "蒙娜丽莎-列奥纳多·达·芬奇.jpg"
+        : "事茗图卷-唐寅-低清预览.webp",
     );
   },
 );

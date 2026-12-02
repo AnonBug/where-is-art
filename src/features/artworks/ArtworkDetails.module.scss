@@ -18,6 +18,10 @@ a.previewDownload {
     width: 18px;
     height: 18px;
   }
+  [role="status"] {
+    left: 0;
+    right: auto;
+  }
   &:hover,
   &:focus-visible {
     background: rgba(255, 251, 241, 0.96);

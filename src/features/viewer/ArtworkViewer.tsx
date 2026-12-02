@@ -413,7 +413,12 @@ export default function ArtworkViewer({
                 iconOnly
               />
             )}
-            <ArtworkDownload work={work} image={asset} iconOnly />
+            <ArtworkDownload
+              work={work}
+              artist={artistLabel(data, work)}
+              image={asset}
+              iconOnly
+            />
             <IconButton
               icon="info"
               label="查看作品信息"

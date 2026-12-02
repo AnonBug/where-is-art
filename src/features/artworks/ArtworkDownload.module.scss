@@ -1,5 +1,6 @@
 .download,
 .iconDownload {
+  position: relative;
   display: inline-flex;
   align-items: center;
   text-decoration: none;
@@ -7,6 +8,26 @@
   svg {
     flex-shrink: 0;
   }
+  &[aria-disabled="true"] {
+    cursor: progress;
+    opacity: 0.7;
+  }
+}
+.notice {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: min(240px, 70vw);
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper, #fffbf1);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
 }
 .download {
   width: 100%;
