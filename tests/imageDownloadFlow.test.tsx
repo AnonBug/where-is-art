@@ -15,7 +15,11 @@ import { downloadImage } from "../src/infrastructure/downloadImage";
 
 const data = atlasSchema.parse(catalog);
 const work = data.artworks.find((work) => work.id === "mona")!;
-const image = primaryImage(data, work.id)!;
+// This suite exercises saving mechanics with an explicitly cleared fixture.
+const image = {
+  ...primaryImage(data, work.id)!,
+  publicationStatus: "cleared" as const,
+};
 const href = "https://assets.halfbvg.com/where-is-art/test/detail.jpg";
 const filename = "蒙娜丽莎-列奥纳多·达·芬奇.jpg";
 const fetchImage = vi.fn();
@@ -39,15 +43,15 @@ beforeEach(() => {
       static revokeObjectURL = revokeObjectURL;
     },
   );
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-    function (this: HTMLAnchorElement) {
-      saved.push({
-        href: this.href,
-        filename: this.download,
-        connected: this.isConnected,
-      });
-    },
-  );
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    saved.push({
+      href: this.href,
+      filename: this.download,
+      connected: this.isConnected,
+    });
+  });
 });
 afterEach(() => {
   cleanup();
@@ -100,8 +104,10 @@ it("intercepts navigation, prevents duplicate downloads, and lets the user retry
     <ArtworkDownload work={work} artist="列奥纳多·达·芬奇" image={image} />,
   );
   const link = screen.getByRole("link", { name: /^下载图片/ });
-  expect(fireEvent.click(link)).toBe(false);
-  fireEvent.click(link);
+  await act(async () => {
+    expect(fireEvent.click(link)).toBe(false);
+    fireEvent.click(link);
+  });
   expect(fetchImage).toHaveBeenCalledTimes(1);
   expect(link.getAttribute("aria-busy")).toBe("true");
   expect(screen.getByRole("status").textContent).toBe("正在准备下载…");
@@ -128,7 +134,9 @@ it("cancels an in-flight download when the artwork view closes", async () => {
   const { unmount } = render(
     <ArtworkDownload work={work} artist="列奥纳多·达·芬奇" image={image} />,
   );
-  fireEvent.click(screen.getByRole("link", { name: /^下载图片/ }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole("link", { name: /^下载图片/ }));
+  });
   const signal = fetchImage.mock.calls[0][1].signal as AbortSignal;
   unmount();
   expect(signal.aborted).toBe(true);

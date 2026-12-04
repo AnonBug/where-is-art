@@ -52,12 +52,13 @@ it("reconciles all 187 IDs, keeps each image role distinct, and preserves suppli
       expect(image.licenseLabel).toBe(row["许可"]);
       expect(image.licenseUrl).toBe(row["许可地址"]);
       expect(image.usageTerms).toBe(row["使用条件"]);
-      expect(artworkDownload(work, image, artistLabel(data, work))?.href).toBe(
-        deliveryUrl(row["当前完整图"]),
-      );
-      expect(artworkDownload(work, image, artistLabel(data, work))?.label).toBe(
-        "下载图片",
-      );
+      const download = artworkDownload(work, image, artistLabel(data, work));
+      if (image.publicationStatus === "review-required")
+        expect(download).toBeUndefined();
+      else {
+        expect(download?.href).toBe(deliveryUrl(row["当前完整图"]));
+        expect(download?.label).toBe("下载图片");
+      }
     }
   } finally {
     vi.unstubAllEnvs();

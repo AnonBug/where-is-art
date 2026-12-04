@@ -36,9 +36,9 @@ afterEach(() => {
 });
 
 describe("independent directory folders and saved scroll", () => {
-  it("shows the browsable painting count next to each artist", () => {
+  it("shows the artwork record count next to each artist", () => {
     mount();
-    expect(screen.getByRole("button", { name: /提香.*369\s*幅/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /提香.*376\s*幅/ })).toBeTruthy();
     expect(
       screen.getByRole("button", { name: /达·芬奇.*21\s*幅/ }),
     ).toBeTruthy();
@@ -67,7 +67,7 @@ describe("independent directory folders and saved scroll", () => {
       expect(previous.getAttribute("aria-expanded")).toBe("true");
       expect(target.getAttribute("aria-expanded")).toBe("true");
       expect(screen.getByRole("button", { name: /卡拉瓦乔/ })).toBeTruthy();
-      expect(screen.getByRole("button", { name: /提香.*369/ })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /提香.*376/ })).toBeTruthy();
       fireEvent.click(previous);
       expect(previous.getAttribute("aria-expanded")).toBe("false");
       expect(target.getAttribute("aria-expanded")).toBe("true");

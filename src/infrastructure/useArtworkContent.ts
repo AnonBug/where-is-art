@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { artworkContentUrl } from "./contentDelivery";
 import {
   artworkContentSchema,
@@ -26,16 +26,21 @@ function load(index: CatalogIndex, id: string, key: string) {
   })
     .then(async (response) => {
       if (!response.ok) throw new Error("作品资料暂时无法加载");
-      const content = artworkContentSchema.parse(await response.json());
-      const summary = index.artworks.find((work) => work.id === id)!;
-      const errors = validateRelations({
-        ...index,
-        artworks: [content.work],
-        images: content.images,
-        venues: [],
-        holdings: [],
-        topics: [],
-      });
+      const raw = artworkContentSchema.parse(await response.json());
+      const content = index.media ? index.media.merge(raw) : raw;
+      const source = index.media?.raw ?? index;
+      const summary = source.artworks.find((work) => work.id === id)!;
+      const errors = validateRelations(
+        {
+          ...source,
+          artworks: [content.work],
+          images: content.images,
+          venues: [],
+          holdings: [],
+          topics: [],
+        },
+        !!index.media,
+      );
       if (
         content.work.id !== id ||
         errors.length ||
@@ -43,7 +48,7 @@ function load(index: CatalogIndex, id: string, key: string) {
         content.work.imageStatus !== summary.imageStatus ||
         JSON.stringify(content.work.artistIds) !==
           JSON.stringify(summary.artistIds) ||
-        primaryImage(content, id)?.id !== primaryImage(index, id)?.id
+        primaryImage(content, id)?.id !== primaryImage(source, id)?.id
       )
         throw new Error("作品资料与目录不一致");
       cache.set(key, content);
@@ -84,7 +89,13 @@ export function useArtworkContent(
   }, [index, id, key, attempt]);
   // A result for a previous route must never be rendered for the current work.
   const current = key && state.key === key ? state : undefined;
-  const data = current?.data ?? (key ? cache.get(key) : undefined);
+  const rawData = current?.data ?? (key ? cache.get(key) : undefined);
+  // Cache the unprojected detail; every render applies the current policy so
+  // old cache entries and late responses cannot restore a hidden image.
+  const data = useMemo(
+    () => (rawData && index?.media ? index.media.project(rawData) : rawData),
+    [rawData, index],
+  );
   return {
     data,
     error: current?.error ?? "",

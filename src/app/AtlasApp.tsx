@@ -66,6 +66,7 @@ export function AtlasApp() {
             venues: data.venues,
             holdings: data.holdings,
             images: content.data.images,
+            media: data.media,
           }
         : undefined,
     [data, content.data],

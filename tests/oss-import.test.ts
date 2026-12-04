@@ -39,12 +39,12 @@ describe("user supplied six-artist OSS catalogue", () => {
         ),
       ),
     ).toEqual({
-      raphael: 194,
-      manet: 384,
-      monet: 2024,
-      "van-gogh": 961,
-      gauguin: 597,
-      mondrian: 576,
+      raphael: 233,
+      manet: 397,
+      monet: 2052,
+      "van-gogh": 968,
+      gauguin: 607,
+      mondrian: 971,
     });
     for (const work of original.artworks) {
       expect(data.artworks.filter((item) => item.id === work.id)).toHaveLength(

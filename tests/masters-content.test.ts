@@ -48,9 +48,7 @@ describe("Titian and Rembrandt research corpus", () => {
     const counts = artistWorkCounts(data);
     for (const artist of ["titian", "rembrandt"]) {
       expect(counts.get(artist)).toBe(
-        4 +
-          manifest.images.filter((i) => i.artworkId.startsWith(artist + "-"))
-            .length,
+        4 + masters.artworks.filter((w) => w.artistIds.includes(artist)).length,
       );
       expect(counts.get(artist)).toBeGreaterThan(300);
     }

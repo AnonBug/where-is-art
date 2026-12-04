@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { version } from "../../package.json";
 import localDirectory from "../../content/topic-directory.json";
+import { createMediaPolicy } from "./mediaPolicy";
+import { createMediaSession, mediaArchiveSchema } from "./mediaSession";
 import {
   catalogIndexSchema,
   validateBrowseRelations,
@@ -37,9 +39,11 @@ export async function loadCatalog(): Promise<CatalogIndex> {
   let contentBase = import.meta.env.BASE_URL;
   let indexUrl = `${contentBase}catalog-index.json?v=${version}`;
   let revision: string | undefined;
+  let remoteRoot: URL | undefined;
   let directory = topicDirectorySchema.parse(localDirectory);
   if (configured) {
     const root = new URL(`${configured.replace(/\/+$/, "")}/`);
+    remoteRoot = root;
     if (root.protocol !== "https:" || root.search || root.hash)
       throw new Error("内容地址配置不正确");
     const [pointerValue, directoryValue] = await Promise.all([
@@ -65,7 +69,27 @@ export async function loadCatalog(): Promise<CatalogIndex> {
       ))
   )
     throw new Error("内容数据校验未通过");
-  return { ...data, contentBase, directoryTopicIds: directory.topicIds };
+  const index = { ...data, contentBase, directoryTopicIds: directory.topicIds };
+  if (!remoteRoot) return index;
+  // These mutable documents are shared with the mini program. The immutable
+  // release remains pinned; supplemental media never replace main image IDs.
+  const archive = mediaArchiveSchema.parse(
+    await readJson(new URL("media-archive.json", remoteRoot).href, true),
+  );
+  const policy = createMediaPolicy(
+    new URL("media-policy.json", remoteRoot).href,
+    (url) => readJson(url, true),
+  );
+  await policy.refresh();
+  try {
+    const session = createMediaSession(index, archive.images, policy);
+    if (validateBrowseRelations(session.raw, true).length)
+      throw new Error("图片补充目录校验未通过");
+    return session.index();
+  } catch (error) {
+    policy.stop();
+    throw error;
+  }
 }
 
 export function artworkContentUrl(index: CatalogIndex, id: string) {

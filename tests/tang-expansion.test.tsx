@@ -26,17 +26,17 @@ describe("Wang Wei and Yan Liben collection", () => {
       data.artworks.filter((work) => work.artistIds.includes("yan-liben")),
     ).toHaveLength(17);
     const visibleWangWei = scopeWorks(data, "artist:wang-wei");
-    expect(visibleWangWei).toHaveLength(15);
-    expect(scopeWorks(data, "artist:yan-liben")).toHaveLength(16);
-    expect(scopeWorks(data, "category:china")).toHaveLength(50);
+    expect(visibleWangWei).toHaveLength(21);
+    expect(scopeWorks(data, "artist:yan-liben")).toHaveLength(17);
+    expect(scopeWorks(data, "category:china")).toHaveLength(57);
     expect(
       scopeVenues(data, visibleWangWei).some(
         (venue) => venue.id === "honolulu",
       ),
-    ).toBe(false);
-    expect(visibleWangWei.every((work) => primaryImage(data, work.id))).toBe(
-      true,
-    );
+    ).toBe(true);
+    expect(
+      visibleWangWei.filter((work) => primaryImage(data, work.id)),
+    ).toHaveLength(15);
     for (const source of sources.works) {
       const work = data.artworks.find((work) => work.id === source.id)!;
       expect(work.dateLabel).toContain(source.displayArtist);

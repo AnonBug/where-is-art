@@ -5,7 +5,13 @@ export function artworkDownload(
   image: ImageAsset | undefined,
   artist: string,
 ) {
-  if (!image) return undefined;
+  if (
+    !image ||
+    image.publicationStatus === "review-required" ||
+    (image.access && !image.access.download) ||
+    (image.rights && !image.rights.download)
+  )
+    return undefined;
   const fullImage = image.delivery.kind === "image";
   const resource = fullImage ? image.delivery : image.preview;
   const format =

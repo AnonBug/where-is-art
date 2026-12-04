@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Artwork, ImageAsset } from "../../domain/atlas";
+import type { MediaSession } from "../../infrastructure/mediaSession";
 import { artworkDownload } from "../../domain/artworkDownload";
 import { trackDownload } from "../../infrastructure/analytics";
 import { downloadImage } from "../../infrastructure/downloadImage";
@@ -12,12 +13,14 @@ export function ArtworkDownload({
   image,
   iconOnly = false,
   className = "",
+  media,
 }: {
   work: Artwork;
   artist: string;
   image?: ImageAsset;
   iconOnly?: boolean;
   className?: string;
+  media?: MediaSession;
 }) {
   const download = artworkDownload(work, image, artist);
   const request = useRef<AbortController | null>(null);
@@ -28,7 +31,7 @@ export function ArtworkDownload({
       request.current?.abort();
       request.current = null;
     };
-  }, [work.id, image?.id]);
+  }, [work.id, image?.id, download?.href]);
   if (!download) return null;
   async function save() {
     if (request.current || !download) return;
@@ -37,7 +40,13 @@ export function ArtworkDownload({
     setStatus("loading");
     trackDownload(work);
     try {
-      await downloadImage(download, controller.signal);
+      const allowed = async () => {
+        if (media && image && !(await media.canSave(image)))
+          throw new Error("这张图片暂不提供下载");
+        controller.signal.throwIfAborted();
+      };
+      await allowed();
+      await downloadImage(download, controller.signal, allowed);
       if (!controller.signal.aborted) setStatus("idle");
     } catch {
       if (!controller.signal.aborted) setStatus("error");

@@ -3,11 +3,8 @@ import mediaIndex from "../content/media-index.json";
 import catalog from "../public/catalog.json";
 import foreignCatalog from "../content/foreign-catalog.json";
 import mastersCatalog from "../content/masters-catalog.json";
-import mastersMedia from "../content/masters-media-manifest.json";
 import ossCatalog from "../content/oss-import-catalog.json";
-import ossMedia from "../content/oss-import-media-manifest.json";
 import publishedMunch from "../content/published-munch-catalog.json";
-import publishedMunchMedia from "../content/published-munch-media-manifest.json";
 import wuDaoziCatalog from "../content/wu-daozi-catalog.json";
 import tangExpansion from "../content/tang-expansion-catalog.json";
 import tangExpansionMedia from "../content/tang-expansion-media-manifest.json";
@@ -25,7 +22,7 @@ const data = atlasSchema.parse(catalog);
 const files = new Map(mediaIndex.files.map((file) => [file.url, file]));
 
 describe("atlas content contract", () => {
-  it("counts browsable works per artist, including collaborations but excluding detail-only records", () => {
+  it("counts artwork records per artist, retaining collaborations and metadata when images are missing", () => {
     const copy = structuredClone(data);
     const work = copy.artworks.find((item) => item.id === "baptism")!;
     const image = primaryImage(copy, work.id)!;
@@ -43,8 +40,8 @@ describe("atlas content contract", () => {
       (item) => item.artworkId !== work.id || item.role === "detail",
     );
     counts = artistWorkCounts(copy);
-    expect(counts.get("verrocchio")).toBe(0);
-    expect(counts.get("leonardo")).toBe(20);
+    expect(counts.get("verrocchio")).toBe(1);
+    expect(counts.get("leonardo")).toBe(21);
   });
   it("resolves all artwork, artist, venue, topic and image relations", () => {
     expect(validateRelations(data)).toEqual([]);
@@ -113,8 +110,9 @@ describe("atlas content contract", () => {
     expect(foreign).toHaveLength(
       21 +
         foreignCatalog.artworks.length +
-        mastersMedia.images.length +
-        ossMedia.images.length + publishedMunchMedia.images.length,
+        mastersCatalog.artworks.length +
+        ossCatalog.artworks.length +
+        publishedMunch.artworks.length,
     );
   });
   it("does not mix topics and artist scopes", () => {

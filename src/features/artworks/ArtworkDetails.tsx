@@ -76,6 +76,7 @@ export function ArtworkDetails({
             work={work}
             artist={artistLabel(data, work)}
             image={image}
+            media={data.media}
             iconOnly
             className={s.previewDownload}
           />
@@ -182,6 +183,9 @@ export function ArtworkDetails({
           <summary>来源与版权</summary>
           <p className={s.caption}>地图标示收藏机构，不代表作品正在展出。</p>
           {work.note && <p className={s.note}>{work.note}</p>}
+          {work.imageRightsNotice && (
+            <p className={s.note}>{work.imageRightsNotice}</p>
+          )}
           <div className={s.sources}>
             {hasReading && guide && (
               <div className={s.guideSources}>

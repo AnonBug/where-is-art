@@ -44,8 +44,12 @@ it("omits the duplicate preview inside the viewer and keeps provenance collapsed
   expect(container.querySelector("details")!.open).toBe(false);
 });
 
+it("does not offer saving for a legacy image whose licence remains unreviewed", () => {
+  const work = data.artworks.find((w) => w.id === "mona")!;
+  render(<ArtworkDetails data={data} work={work} onVenue={vi.fn()} />);
+  expect(screen.queryByRole("link", { name: /^下载/ })).toBeNull();
+});
 it.each([
-  ["mona", "下载图片", "assets/mona.jpg"],
   [
     "tang-yin-02",
     "下载全图（低清）",
