@@ -107,6 +107,8 @@ interface Props {
   compact: boolean;
   favoriteWorks?: ArtworkSummary[];
   storageError?: boolean;
+  navigationOnly?: boolean;
+  onClose?: () => void;
 }
 export function Catalog({
   data,
@@ -124,6 +126,8 @@ export function Catalog({
   compact,
   favoriteWorks = [],
   storageError = false,
+  navigationOnly = false,
+  onClose,
 }: Props) {
   const searchOpen = useAiSearch((state) => state.open);
   const tab = useSession((state) => state.tab);
@@ -162,8 +166,13 @@ export function Catalog({
       <div className={s.brand}>
         <img src={assetUrl("brand/logo.png")} alt="珍珠耳环猫 Logo" />
         <span>看会儿画</span>
-        {compact && (
-          <IconButton icon="map" label="查看当前分布" onClick={onMap} />
+        {onClose ? (
+          <IconButton icon="close" label="关闭目录" onClick={onClose} />
+        ) : (
+          compact &&
+          !navigationOnly && (
+            <IconButton icon="map" label="查看当前分布" onClick={onMap} />
+          )
         )}
       </div>
       {searchOpen ? (
@@ -202,7 +211,16 @@ export function Catalog({
               </button>
             ))}
           </nav>
-          {tab === "favorites" ? (
+          {navigationOnly && tab === "favorites" ? (
+            <div className={s.directoryIntro}>
+              <p>收藏保存在当前浏览器，清除网站数据后会移除。</p>
+              {storageError && (
+                <p role="status">
+                  浏览器未允许保存，收藏仅在本次打开期间保留。
+                </p>
+              )}
+            </div>
+          ) : tab === "favorites" ? (
             <>
               <div className={s.topicHeader}>
                 <div>
@@ -237,7 +255,7 @@ export function Catalog({
                 </EmptyState>
               )}
             </>
-          ) : tab === "topics" && topic ? (
+          ) : tab === "topics" && topic && !navigationOnly ? (
             <>
               <div className={s.topicHeader}>
                 <button className={s.backText} onClick={onBack}>
@@ -277,7 +295,8 @@ export function Catalog({
                 ? directoryTopics.map((topic) => (
                     <button
                       key={topic.id}
-                      className={s.topic}
+                      className={`${s.topic} ${topic.id === topicId ? s.selected : ""}`}
+                      aria-current={topic.id === topicId ? "true" : undefined}
                       onClick={() => onTopic(topic.id)}
                     >
                       <span>
@@ -356,7 +375,11 @@ export function Catalog({
         </>
       )}
       <footer className={s.registration}>
-        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+        <a
+          href="https://beian.miit.gov.cn/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           豫ICP备2026061510号-1
         </a>
       </footer>

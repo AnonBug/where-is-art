@@ -151,6 +151,7 @@ beforeEach(() => {
     collapsed: false,
     expanded: { china: ["ming"], foreign: ["renaissance"] },
     scroll: {},
+    feedLimits: {},
     cameras: {},
     imageViews: {},
   });
@@ -165,6 +166,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("navigation contracts", () => {
+  it.each([false, true])(
+    "opens the homepage as an artwork feed without mounting the map (compact=%s)",
+    async (compact) => {
+      device.compact = compact;
+      mount("/");
+      await waitFor(() =>
+        expect(screen.getByTestId("route").textContent).toContain(
+          "/catalog/china",
+        ),
+      );
+      expect(screen.getByLabelText("作品列表")).toBeTruthy();
+      expect(screen.queryByLabelText("测试地图")).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "查看当前作品地图" }),
+      ).toBeTruthy();
+      if (compact) {
+        await userEvent.click(screen.getByRole("button", { name: "打开目录" }));
+        expect(screen.getByRole("dialog", { name: "浏览目录" })).toBeTruthy();
+        await userEvent.keyboard("{Escape}");
+        expect(screen.queryByRole("dialog", { name: "浏览目录" })).toBeNull();
+        expect(screen.queryByLabelText("测试地图")).toBeNull();
+      }
+    },
+  );
   it("preserves old links to the merged Chicago portrait, including the viewer and selected image", async () => {
     mount(
       "/artworks/rembrandt-rrp-58/view/info?scope=artist:rembrandt&asset=rembrandt-rrp-58-whole",
@@ -237,7 +262,7 @@ describe("navigation contracts", () => {
       fireEvent.pointerMove(canvas, { clientX: 100, clientY: 100 });
       fireEvent.pointerUp(canvas);
       await user.click(screen.getByRole("button", { name: "退出看画" }));
-      expect(screen.getByTestId("route").textContent).toContain("/map?");
+      expect(screen.getByTestId("route").textContent).toContain("/works?");
     },
   );
   it.each([false, true])(
@@ -357,13 +382,21 @@ describe("navigation contracts", () => {
       device.compact = compact;
       const user = userEvent.setup();
       mount();
+      if (compact)
+        await user.click(screen.getByRole("button", { name: "打开目录" }));
       await user.click(screen.getByRole("button", { name: "外国" }));
-      if (!compact)
-        expect(await screen.findByText("地图作品数：7255")).toBeTruthy();
+      expect(screen.getByText("7255 幅作品")).toBeTruthy();
+      expect(screen.queryByLabelText("测试地图")).toBeNull();
+      if (compact)
+        await user.click(screen.getByRole("button", { name: "打开目录" }));
       await user.click(screen.getByRole("button", { name: "专题" }));
-      await user.click(screen.getByRole("button", { name: /达那厄/ }));
-      if (!compact)
-        expect(await screen.findByText("地图作品数：14")).toBeTruthy();
+      await user.click(
+        within(screen.getByLabelText("专题列表")).getByRole("button", {
+          name: /达那厄/,
+        }),
+      );
+      expect(screen.getByText("14 幅作品")).toBeTruthy();
+      expect(screen.queryByLabelText("测试地图")).toBeNull();
       screen.getByLabelText("作品列表").scrollTop = 250;
       await user.click(
         screen.getByRole("button", { name: /达娜厄.*提香.*普拉多博物馆/ }),
@@ -421,7 +454,14 @@ describe("navigation contracts", () => {
     const user = userEvent.setup();
     mount();
     expect(screen.queryByLabelText("测试地图")).toBeNull();
+    expect(screen.getByLabelText("作品列表")).toBeTruthy();
+    expect(screen.queryByLabelText("名画目录")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "打开目录" }));
+    expect(screen.getByRole("dialog", { name: "浏览目录" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /唐寅\s*1470/ }));
+    expect(screen.getByLabelText("作品列表")).toBeTruthy();
+    expect(screen.queryByLabelText("测试地图")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "查看当前作品地图" }));
     expect(await screen.findByLabelText("测试地图")).toBeTruthy();
     expect(screen.queryByLabelText("名画目录")).toBeNull();
     await user.click(screen.getByRole("button", { name: "地图缩略图" }));
@@ -429,17 +469,22 @@ describe("navigation contracts", () => {
     expect(screen.queryByLabelText("测试地图")).toBeNull();
     await user.click(screen.getByRole("button", { name: "退出看画" }));
     expect(await screen.findByLabelText("测试地图")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "返回目录" }));
-    expect(screen.getByLabelText("名画目录")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "返回画作列表" }));
+    expect(screen.getByLabelText("作品列表")).toBeTruthy();
+    expect(screen.queryByLabelText("测试地图")).toBeNull();
   });
 
-  it.each(["返回目录", "浏览器后退"])(
+  it.each(["返回画作列表", "浏览器后退"])(
     "returns to the directory with %s after opening multiple museums and paintings",
     async (returnButton) => {
       device.compact = true;
       const user = userEvent.setup();
       mount();
+      await user.click(screen.getByRole("button", { name: "打开目录" }));
       await user.click(screen.getByRole("button", { name: /唐寅\s*1470/ }));
+      await user.click(
+        screen.getByRole("button", { name: "查看当前作品地图" }),
+      );
       for (const [museum, artwork] of [
         ["地图博物馆", "地图缩略图"],
         ["另一座博物馆", "另一幅地图画作"],
@@ -456,9 +501,9 @@ describe("navigation contracts", () => {
       );
       await user.click(screen.getByRole("button", { name: returnButton }));
       expect(screen.getByTestId("route").textContent).toBe(
-        "/catalog/china?scope=category:china",
+        "/works?scope=artist%3Atang-yin",
       );
-      expect(screen.getByLabelText("名画目录")).toBeTruthy();
+      expect(screen.getByLabelText("作品列表")).toBeTruthy();
     },
   );
 
@@ -480,7 +525,7 @@ describe("navigation contracts", () => {
   );
 
   it.each([
-    ["artist:monet", "/catalog/foreign"],
+    ["artist:monet", "/works"],
     ["topic:landscape", "/topics/landscape"],
     ["favorites", "/catalog/favorites"],
   ])(
@@ -489,11 +534,14 @@ describe("navigation contracts", () => {
       device.compact = true;
       const user = userEvent.setup();
       mount(`/map?scope=${scope}&venue=palace-beijing`);
-      await user.click(await screen.findByRole("button", { name: "返回目录" }));
+      await user.click(
+        await screen.findByRole("button", { name: "返回画作列表" }),
+      );
       expect(screen.getByTestId("route").textContent).toBe(
         `${directory}?scope=${encodeURIComponent(scope)}`,
       );
-      expect(screen.getByLabelText("名画目录")).toBeTruthy();
+      expect(screen.getByLabelText("作品列表")).toBeTruthy();
+      expect(screen.queryByLabelText("测试地图")).toBeNull();
     },
   );
 
@@ -501,13 +549,14 @@ describe("navigation contracts", () => {
     device.compact = true;
     const user = userEvent.setup();
     mount();
+    await user.click(screen.getByRole("button", { name: "打开目录" }));
     await user.click(screen.getByRole("button", { name: "专题" }));
     await user.click(screen.getByRole("button", { name: /达那厄/ }));
-    await user.click(screen.getByRole("button", { name: "查看专题整体分布" }));
+    await user.click(screen.getByRole("button", { name: "查看当前作品地图" }));
     await user.click(await screen.findByRole("button", { name: "地图博物馆" }));
-    await user.click(screen.getByRole("button", { name: "返回目录" }));
+    await user.click(screen.getByRole("button", { name: "返回画作列表" }));
     expect(screen.getByTestId("route").textContent).toContain("/topics/danae?");
-    await user.click(screen.getByRole("button", { name: "返回专题" }));
+    await user.click(screen.getByRole("button", { name: "全部专题" }));
     expect(screen.getByTestId("route").textContent).toContain(
       "/catalog/topics?",
     );
@@ -524,11 +573,13 @@ describe("navigation contracts", () => {
         from: "/map?scope=artist:titian&venue=masters-q866498",
       },
     });
-    await user.click(await screen.findByRole("button", { name: "返回目录" }));
-    expect(screen.getByTestId("route").textContent).toBe(
-      "/catalog/foreign?scope=artist%3Atitian",
+    await user.click(
+      await screen.findByRole("button", { name: "返回画作列表" }),
     );
-    expect(screen.getByLabelText("名画目录")).toBeTruthy();
+    expect(screen.getByTestId("route").textContent).toBe(
+      "/works?scope=artist%3Atitian",
+    );
+    expect(screen.getByLabelText("作品列表")).toBeTruthy();
   });
 });
 
@@ -573,14 +624,12 @@ describe("local favorites journeys", () => {
         await screen.findByRole("button", { name: /^蒙娜丽莎/ }),
       );
       expect(screen.getByTestId("route").textContent).toBe(
-        `/artworks/mona${compact ? "/view" : ""}?scope=favorites`,
+        "/artworks/mona/view?scope=favorites",
       );
       await user.click(
         await screen.findByRole("button", { name: "取消收藏《蒙娜丽莎》" }),
       );
-      await user.click(
-        screen.getByRole("button", { name: compact ? "退出看画" : "关闭详情" }),
-      );
+      await user.click(screen.getByRole("button", { name: "退出看画" }));
       expect(screen.getByTestId("route").textContent).toBe(
         "/catalog/favorites",
       );
