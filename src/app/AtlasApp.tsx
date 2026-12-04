@@ -18,12 +18,18 @@ import {
   assetUrl,
   scopeWorks,
   scopeLabel,
-  workVenues,
   type ArtworkSummary,
   type Category,
 } from "../domain/atlas";
 import { useCompact } from "../platform/usePlatform";
-import { Catalog, ArtworkList } from "../features/catalog/Catalog";
+import { Catalog } from "../features/catalog/Catalog";
+import {
+  ArtworkFeed,
+  BrowseHeader,
+  TopicFeed,
+} from "../features/catalog/ArtworkFeed";
+import { useAiSearch } from "../features/catalog/AiSearch";
+import localDirectory from "../../content/topic-directory.json";
 import { ArtworkDetails } from "../features/artworks/ArtworkDetails";
 import { ArtworkInfoPanel } from "../features/artworks/ArtworkInfoPanel";
 import { EmptyState, Icon, IconButton } from "../shared/ui";
@@ -50,7 +56,20 @@ export function AtlasApp() {
   const scope =
     path[0] === "catalog" && path[1] === "favorites"
       ? "favorites"
-      : search.get("scope") || "category:china";
+      : path[0] === "topics" && path[1]
+        ? `topic:${path[1]}`
+        : search.get("scope") ||
+          (path[0] === "catalog" && path[1] === "foreign"
+            ? "category:foreign"
+            : "category:china");
+  const feedPath =
+    scope === "favorites"
+      ? "/catalog/favorites"
+      : scope.startsWith("topic:")
+        ? `/topics/${scope.slice(6)}`
+        : scope.startsWith("artist:")
+          ? "/works"
+          : `/catalog/${scope === "category:foreign" ? "foreign" : "china"}`;
   const isViewer = path[0] === "artworks" && path[2] === "view";
   const isInfo = isViewer && path[3] === "info";
   const isDetail = path[0] === "artworks" && !isViewer;
@@ -71,15 +90,32 @@ export function AtlasApp() {
         : undefined,
     [data, content.data],
   );
-  const isAllWorks = path[0] === "works";
-  const panel = isDetail || isAllWorks;
+  const panel = isDetail;
+  const mapScene = path[0] === "map" || isDetail || path[0] === "venues";
+  const topicDirectory = path[0] === "catalog" && path[1] === "topics";
   const expandedVenue = search.get("venue") || undefined;
   const catalogScene =
     path[0] === "catalog" || path[0] === "topics" || !path[0];
   const scopeDrivenScene = !catalogScene;
   const topicId = useSession((state) => state.topicId);
-  const tab = useSession((state) => state.tab);
   const collapsed = useSession((state) => state.collapsed);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const catalogPanel = useRef<HTMLDivElement>(null);
+  const closeCatalog = useCallback(() => {
+    setCatalogOpen(false);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLButtonElement>("[data-open-catalog]")
+        ?.focus({ preventScroll: true }),
+    );
+  }, []);
+  useEffect(() => {
+    if (catalogOpen)
+      catalogPanel.current
+        ?.querySelector<HTMLButtonElement>('button[aria-label="关闭目录"]')
+        ?.focus();
+  }, [catalogOpen]);
+  useEffect(() => setCatalogOpen(false), [location.pathname, location.search]);
   const [focus, setFocus] = useState<{ ids: string[]; nonce: number } | null>(
     null,
   );
@@ -126,7 +162,11 @@ export function AtlasApp() {
         state: location.state,
       });
   }, [location.pathname, location.search, location.state, navigate]);
-  const title = data ? scopeLabel(data, scope) : "看会儿画";
+  const title = data
+    ? topicDirectory
+      ? "精选专题"
+      : scopeLabel(data, scope)
+    : "看会儿画";
   const go = useCallback(
     (pathname: string, extra: Record<string, string> = {}, replace = false) => {
       returnFocus.current =
@@ -159,15 +199,33 @@ export function AtlasApp() {
       );
     else if (isViewer && scope.startsWith("topic:"))
       go(`/topics/${scope.slice("topic:".length)}`, {}, true);
-    else if (isViewer || panel) go("/map", {}, true);
+    else if (isViewer) go(feedPath, {}, true);
+    else if (panel) go("/map", {}, true);
     else go(`/catalog/${useSession.getState().tab}`, {}, true);
     requestAnimationFrame(() => {
       const target = isInfo
         ? document.querySelector<HTMLButtonElement>("[data-viewer-info]")
-        : returnFocus.current;
+        : returnFocus.current?.isConnected
+          ? returnFocus.current
+          : [
+              ...document.querySelectorAll<HTMLButtonElement>(
+                "[data-artwork-id]",
+              ),
+            ].find((button) => button.dataset.artworkId === requestedId);
       if (target?.isConnected) target.focus({ preventScroll: true });
     });
-  }, [location.state, navigate, isInfo, isViewer, panel, go, path, search]);
+  }, [
+    location.state,
+    navigate,
+    isInfo,
+    isViewer,
+    panel,
+    go,
+    path,
+    search,
+    feedPath,
+    requestedId,
+  ]);
   const dismissInformation = () => {
     if ((!isInfo && !isDetail) || dismissingInfo.current) return;
     dismissingInfo.current = true;
@@ -245,14 +303,17 @@ export function AtlasApp() {
   }, [data, scope, scopeDrivenScene]);
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && (panel || isViewer)) {
+      if (event.key === "Escape" && catalogOpen) {
+        event.preventDefault();
+        closeCatalog();
+      } else if (event.key === "Escape" && (panel || isViewer)) {
         event.preventDefault();
         back();
       }
     };
     addEventListener("keydown", handler);
     return () => removeEventListener("keydown", handler);
-  }, [panel, isViewer, back]);
+  }, [panel, isViewer, back, catalogOpen, closeCatalog]);
   useEffect(() => {
     document.title =
       summary && (isDetail || isViewer)
@@ -283,29 +344,9 @@ export function AtlasApp() {
       isDetail && !compact,
     );
   const locate = (ids: string[]) => setFocus({ ids, nonce: Date.now() });
-  const selectWork = (item: ArtworkSummary) => {
-    const venues = workVenues(data, item.id).filter((v) => v.coordinates);
-    if (!venues.length) {
-      go(`/artworks/${item.id}`);
-      return;
-    }
-    if (compact) go("/map", { artwork: item.id });
-    else
-      go(
-        path[0] === "topics" ? `/topics/${topicId}` : location.pathname,
-        { artwork: item.id },
-        true,
-      );
-    locate(venues.map((v) => v.id));
-  };
+  const selectWork = (item: ArtworkSummary) => go(`/artworks/${item.id}/view`);
   const showMap = () => {
-    const tab = useSession.getState().tab;
-    go(
-      "/map",
-      scope.startsWith("category:") && tab !== "topics"
-        ? { scope: `category:${tab}` }
-        : {},
-    );
+    go("/map");
     locate([]);
   };
   const renderCatalog = () => (
@@ -313,6 +354,8 @@ export function AtlasApp() {
       data={data}
       scope={scope}
       compact={compact}
+      navigationOnly
+      onClose={compact ? closeCatalog : undefined}
       topicId={topicId}
       selected={selected}
       favoriteWorks={favoriteWorks}
@@ -324,23 +367,24 @@ export function AtlasApp() {
         })
       }
       onTab={(tab) => {
+        closeCatalog();
         useSession.getState().setTab(tab);
         go(
           `/catalog/${tab}`,
           tab === "topics"
-            ? {}
+            ? { scope: "category:china" }
             : { scope: tab === "favorites" ? "favorites" : `category:${tab}` },
           true,
         );
       }}
       onArtist={(id) => {
-        go("/map", { scope: `artist:${id}` });
-        locate([]);
+        closeCatalog();
+        go("/works", { scope: `artist:${id}` });
       }}
       onTopic={(id) => {
+        closeCatalog();
         useSession.getState().setTopic(id);
         go(`/topics/${id}`, { scope: `topic:${id}` });
-        locate([]);
       }}
       onBack={() => {
         useSession.getState().setTopic(null);
@@ -348,20 +392,11 @@ export function AtlasApp() {
         else go("/catalog/topics", {}, true);
       }}
       onMap={showMap}
-      onWork={
-        tab === "topics" && topicId
-          ? (item) => go(`/artworks/${item.id}/view`)
-          : tab === "favorites"
-            ? (item) => openWork(item.id)
-            : selectWork
-      }
+      onWork={selectWork}
     />
   );
   const showCatalog = () => {
-    const directoryPath =
-      topicId && useSession.getState().tab === "topics"
-        ? `/topics/${topicId}`
-        : `/catalog/${useSession.getState().tab}`;
+    const directoryPath = feedPath;
     // This control means "directory", not "previous map operation". Reuse
     // the actual directory entry when available, including its scroll state.
     if (
@@ -429,26 +464,56 @@ export function AtlasApp() {
         <button onClick={showCatalog}>返回目录</button>
       </EmptyState>
     );
-  const panelTitle = isAllWorks ? `${title} · 作品` : "作品信息";
+  const directoryTopicIds = (
+    data.directoryTopicIds ?? localDirectory.topicIds
+  ).filter((id) => data.topics.some((topic) => topic.id === id));
   return (
     <main
       className={`${s.app} ${compact ? s.compact : s.desktop} ${collapsed && !compact ? s.collapsed : ""}`}
     >
       {!isViewer && (
         <>
-          {(!compact || catalogScene) && (
+          {compact && catalogOpen && (
             <div
+              className={s.catalogShade}
+              onClick={closeCatalog}
+              aria-hidden="true"
+            />
+          )}
+          {(!compact || catalogOpen) && (
+            <div
+              ref={catalogPanel}
               id="atlas-catalog"
-              className={s.sidebar}
+              className={`${s.sidebar} ${compact ? s.catalogDrawer : ""}`}
+              role={compact ? "dialog" : undefined}
+              aria-label={compact ? "浏览目录" : undefined}
+              aria-modal={compact ? true : undefined}
               inert={!compact && collapsed}
               aria-hidden={!compact && collapsed}
+              onKeyDown={(event) => {
+                if (!compact || event.key !== "Tab") return;
+                const controls =
+                  catalogPanel.current?.querySelectorAll<HTMLElement>(
+                    'button:not([disabled]), a[href], input, textarea, [tabindex="0"]',
+                  );
+                if (!controls?.length) return;
+                const first = controls[0],
+                  last = controls[controls.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                  event.preventDefault();
+                  last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                  event.preventDefault();
+                  first.focus();
+                }
+              }}
             >
               {renderCatalog()}
             </div>
           )}
-          {(!compact || !catalogScene) && (
-            <section className={s.mapArea} aria-label="探索收藏地">
-              {(!compact || !isAllWorks) && (
+          <section className={s.workspace} inert={compact && catalogOpen}>
+            {mapScene ? (
+              <section className={s.mapArea} aria-label="探索收藏地">
                 <Suspense
                   fallback={
                     <div className={s.mapPlaceholder}>正在展开地图…</div>
@@ -488,74 +553,82 @@ export function AtlasApp() {
                     }
                   />
                 </Suspense>
-              )}
-              {!compact && (
-                <button
-                  className={s.fold}
-                  aria-label={collapsed ? "展开目录" : "收起目录"}
-                  aria-expanded={!collapsed}
-                  aria-controls="atlas-catalog"
-                  onClick={() => useSession.getState().setCollapsed(!collapsed)}
-                >
-                  <Icon name="chevron" size={18} />
-                </button>
-              )}
-              {compact && !panel && (
-                <header className={s.mapHeader}>
-                  <IconButton
-                    icon="back"
-                    label="返回目录"
-                    onClick={showCatalog}
-                  />
-                  <h1>{title}</h1>
-                  <IconButton
-                    icon="list"
-                    label="浏览当前作品"
-                    onClick={() => go("/works")}
-                  />
-                </header>
-              )}
-              {isDetail && (
-                <ArtworkInfoPanel
-                  onClose={back}
-                  closeLabel={compact ? "返回上一页" : "关闭详情"}
-                >
-                  {information}
-                </ArtworkInfoPanel>
-              )}
-              {isAllWorks && (
-                <section className={s.panel} aria-label={panelTitle}>
-                  <header className={s.panelHeader}>
-                    <h2>{panelTitle}</h2>
+                {!panel && (
+                  <header className={s.mapHeader}>
                     <IconButton
-                      icon={compact ? "back" : "close"}
-                      label={compact ? "返回上一页" : "关闭详情"}
-                      onClick={back}
+                      icon="back"
+                      label="返回画作列表"
+                      onClick={showCatalog}
                     />
+                    <h1>{title}</h1>
+                    <span />
                   </header>
-                  <div className={s.panelBody}>
-                    <p className={s.listCaption}>
-                      {scope === "favorites"
-                        ? "收藏保存在当前浏览器"
-                        : "本项目收录的作品"}
-                    </p>
-                    {scope === "favorites" && works.length === 0 && (
-                      <EmptyState title="还没有收藏画作" />
-                    )}
-                    <ArtworkList
-                      data={data}
-                      works={works}
-                      selected={selected}
-                      scrollKey={`works:${scope}`}
-                      onSelect={(item) =>
-                        go(`/artworks/${item.id}${compact ? "/view" : ""}`)
-                      }
-                    />
-                  </div>
-                </section>
-              )}
-            </section>
-          )}
+                )}
+                {isDetail && (
+                  <ArtworkInfoPanel
+                    onClose={back}
+                    closeLabel={compact ? "返回上一页" : "关闭详情"}
+                  >
+                    {information}
+                  </ArtworkInfoPanel>
+                )}
+              </section>
+            ) : (
+              <section className={s.feedArea} aria-label="浏览画作">
+                <BrowseHeader
+                  title={topicDirectory ? "精选专题" : title}
+                  caption={
+                    topicDirectory
+                      ? `${directoryTopicIds.length} 个专题`
+                      : `${works.length} 幅作品${scope === "favorites" ? " · 最近收藏在前" : ""}`
+                  }
+                  onCatalog={compact ? () => setCatalogOpen(true) : undefined}
+                  onSearch={
+                    compact
+                      ? () => {
+                          useAiSearch.setState({ open: true });
+                          setCatalogOpen(true);
+                        }
+                      : undefined
+                  }
+                  onMap={topicDirectory ? undefined : showMap}
+                  onTopics={
+                    scope.startsWith("topic:") && !topicDirectory
+                      ? () => go("/catalog/topics", { scope: "category:china" })
+                      : undefined
+                  }
+                />
+                {topicDirectory ? (
+                  <TopicFeed
+                    data={data}
+                    topicIds={directoryTopicIds}
+                    onSelect={(id) =>
+                      go(`/topics/${id}`, { scope: `topic:${id}` })
+                    }
+                  />
+                ) : (
+                  <ArtworkFeed
+                    key={scope}
+                    data={data}
+                    works={works}
+                    scope={scope}
+                    onSelect={selectWork}
+                  />
+                )}
+              </section>
+            )}
+            {!compact && (
+              <button
+                className={s.fold}
+                aria-label={collapsed ? "展开目录" : "收起目录"}
+                aria-expanded={!collapsed}
+                aria-controls="atlas-catalog"
+                onClick={() => useSession.getState().setCollapsed(!collapsed)}
+              >
+                <Icon name="chevron" size={18} />
+              </button>
+            )}
+          </section>
         </>
       )}
       {isViewer && work && artworkData && (

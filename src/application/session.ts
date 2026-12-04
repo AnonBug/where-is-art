@@ -16,6 +16,7 @@ interface Session {
   collapsed: boolean;
   topicId: string | null;
   scroll: Record<string, number>;
+  feedLimits: Record<string, number>;
   cameras: Record<string, Camera>;
   imageViews: Record<string, ImageView>;
   setTab: (tab: Category) => void;
@@ -32,6 +33,7 @@ export const useSession = create<Session>((set) => ({
   collapsed: false,
   topicId: null,
   scroll: {},
+  feedLimits: {},
   cameras: {},
   imageViews: {},
   setTab: (tab) => set({ tab }),
