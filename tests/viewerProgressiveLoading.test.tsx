@@ -147,14 +147,16 @@ it.each(["mona", "tang-yin-02"])(
     expect(asset.delivery.kind === "dzi" ? source : source.url).toBe(
       base + asset.delivery.url,
     );
-    expect(
-      screen.getByRole("link", { name: /^下载/ }).getAttribute("href"),
-    ).toBe(
-      base +
-        (asset.delivery.kind === "dzi"
-          ? asset.preview.url
-          : asset.delivery.url),
-    );
+    const download = screen.queryByRole("link", { name: /^下载/ });
+    if (asset.publicationStatus === "review-required")
+      expect(download).toBeNull();
+    else
+      expect(download?.getAttribute("href")).toBe(
+        base +
+          (asset.delivery.kind === "dzi"
+            ? asset.preview.url
+            : asset.delivery.url),
+      );
   },
 );
 
@@ -172,13 +174,19 @@ it.each(["tang-yin-01", "tang-yin-02", "mona"])(
       zoomIn,
     } = mount(workId);
     const source = new OSD.TileSource(sdk.open.mock.calls[0][0].tileSources);
-    const download = screen.getByRole("link", { name: /^下载/ });
-    expect(download.getAttribute("href")).toBe(
-      assetUrl(
-        asset.delivery.kind === "dzi" ? asset.preview.url : asset.delivery.url,
-      ),
-    );
-    expect(download.getAttribute("download")).toBeTruthy();
+    const download = screen.queryByRole("link", { name: /^下载/ });
+    if (asset.publicationStatus === "review-required")
+      expect(download).toBeNull();
+    else {
+      expect(download?.getAttribute("href")).toBe(
+        assetUrl(
+          asset.delivery.kind === "dzi"
+            ? asset.preview.url
+            : asset.delivery.url,
+        ),
+      );
+      expect(download?.getAttribute("download")).toBeTruthy();
+    }
     expect(source.getTileUrl(0, 0, 0)).toBe(assetUrl(asset.preview.url));
     expect(source.getNumTiles(0)).toEqual(new OSD.Point(1, 1));
     expect(source.dimensions).toEqual(

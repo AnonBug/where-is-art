@@ -2,6 +2,7 @@
 export async function downloadImage(
   { href, filename }: { href: string; filename: string },
   signal: AbortSignal,
+  beforeSave?: () => Promise<void>,
 ) {
   const response = await fetch(href, { signal, credentials: "omit" });
   if (!response.ok)
@@ -10,6 +11,8 @@ export async function downloadImage(
   signal.throwIfAborted();
   if (!blob.size || !blob.type.startsWith("image/"))
     throw new Error("The download response is not an image");
+  await beforeSave?.();
+  signal.throwIfAborted();
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

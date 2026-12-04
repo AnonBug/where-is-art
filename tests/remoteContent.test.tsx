@@ -17,6 +17,13 @@ const pointer = {
   index: `releases/${revision}/catalog-index.json`,
 };
 const response = (data: unknown) => ({ ok: true, json: async () => data });
+const archive = { schemaVersion: 1, images: [] };
+const policy = {
+  schemaVersion: 1,
+  revision: "test-policy",
+  updatedAt: "2026-12-04T00:00:00Z",
+  entries: [],
+};
 beforeEach(() => {
   vi.stubEnv("BASE_URL", "/where-is-art/");
   vi.stubEnv("VITE_CONTENT_BASE_URL", base.slice(0, -1));
@@ -37,6 +44,8 @@ it("loads the remote pointer and index, then only the selected detail in that pi
     .mockResolvedValueOnce(response(pointer))
     .mockResolvedValueOnce(response(directory))
     .mockResolvedValueOnce(response(index))
+    .mockResolvedValueOnce(response(archive))
+    .mockResolvedValueOnce(response(policy))
     .mockResolvedValueOnce(response(detail));
   vi.stubGlobal("fetch", fetcher);
   const { useContent } = await import("../src/infrastructure/useContent");
@@ -50,22 +59,24 @@ it("loads the remote pointer and index, then only the selected detail in that pi
     { initialProps: { id: undefined as string | undefined } },
   );
   await waitFor(() => expect(view.result.current.catalog.data).toBeDefined());
-  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+  expect(fetcher.mock.calls.map(([url]) => url.split("?v=")[0])).toEqual([
     `${base}current.json`,
     `${base}topic-directory.json`,
     `${release}catalog-index.json`,
+    `${base}media-archive.json`,
+    `${base}media-policy.json`,
   ]);
   expect(fetcher.mock.calls[0][1]).toMatchObject({ cache: "no-cache" });
   view.rerender({ id: "mona" });
   await waitFor(() =>
     expect(view.result.current.detail.data?.work.id).toBe("mona"),
   );
-  expect(fetcher.mock.calls[3][0]).toBe(
+  expect(fetcher.mock.calls[5][0]).toBe(
     `${release}${index.detailBase}mona.json`,
   );
   const second = renderHook(() => useContent());
   await waitFor(() => expect(second.result.current.data).toBeDefined());
-  expect(fetcher).toHaveBeenCalledTimes(4);
+  expect(fetcher).toHaveBeenCalledTimes(6);
   expect(view.result.current.catalog.data?.contentBase).toBe(release);
   expect(view.result.current.catalog.data?.directoryTopicIds).toEqual(
     directory.topicIds,
@@ -114,18 +125,24 @@ it("does not cache a failed index, and retries the pointer to recover a newly pu
     .mockResolvedValueOnce({ ok: false })
     .mockResolvedValueOnce(response(pointer))
     .mockResolvedValueOnce(response(directory))
-    .mockResolvedValueOnce(response(index));
+    .mockResolvedValueOnce(response(index))
+    .mockResolvedValueOnce(response(archive))
+    .mockResolvedValueOnce(response(policy));
   vi.stubGlobal("fetch", fetcher);
   const { loadCatalog } = await import("../src/infrastructure/contentDelivery");
   await expect(loadCatalog()).rejects.toThrow();
-  await expect(loadCatalog()).resolves.toMatchObject({ contentBase: release });
-  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+  const loaded = await loadCatalog();
+  expect(loaded).toMatchObject({ contentBase: release });
+  loaded.media?.policy.stop();
+  expect(fetcher.mock.calls.map(([url]) => url.split("?v=")[0])).toEqual([
     `${base}current.json`,
     `${base}topic-directory.json`,
     `${release}catalog-index.json`,
     `${base}current.json`,
     `${base}topic-directory.json`,
     `${release}catalog-index.json`,
+    `${base}media-archive.json`,
+    `${base}media-policy.json`,
   ]);
 });
 

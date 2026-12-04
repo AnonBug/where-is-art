@@ -70,11 +70,9 @@ export async function checkAppContent({
   assert.equal(sha256(indexBytes), pointer.indexSha256);
   const index = catalogIndexSchema.parse(JSON.parse(indexBytes));
   const raw = JSON.parse(await get(new URL(pointer.catalog, base)));
-  assert.equal(
-    contentRevision(raw),
-    pointer.revision,
-    "Published catalog revision mismatch",
-  );
+  // Independent publishers own their release identifiers. Like both clients,
+  // validate the pinned paths, index checksum, complete index/catalog agreement
+  // and detail agreement, rather than requiring this build script's hash recipe.
   const catalog = atlasSchema.parse(raw);
   assert.deepEqual(
     validateRelations(catalog),
@@ -83,7 +81,7 @@ export async function checkAppContent({
   );
   assertSame(
     JSON.parse(indexBytes),
-    createCatalogIndex(raw),
+    createCatalogIndex(raw, pointer.revision),
     "Published index and catalog differ",
   );
   assert.equal(catalog.artworks.length, pointer.artworkCount);

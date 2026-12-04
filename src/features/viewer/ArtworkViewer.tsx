@@ -417,6 +417,7 @@ export default function ArtworkViewer({
               work={work}
               artist={artistLabel(data, work)}
               image={asset}
+              media={data.media}
               iconOnly
             />
             <IconButton

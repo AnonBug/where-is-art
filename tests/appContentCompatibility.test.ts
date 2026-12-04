@@ -19,9 +19,11 @@ const local = {
 const bytes = (value: unknown) => Buffer.from(JSON.stringify(value));
 const digest = (value: Buffer) =>
   createHash("sha256").update(value).digest("hex");
-function fixture(remote = structuredClone(local)) {
-  const revision = contentRevision(remote);
-  const index = createCatalogIndex(remote);
+function fixture(
+  remote = structuredClone(local),
+  revision = contentRevision(remote),
+) {
+  const index = createCatalogIndex(remote, revision);
   const pointer = {
     schemaVersion: 1,
     revision,
@@ -60,6 +62,12 @@ function fixture(remote = structuredClone(local)) {
 }
 
 describe("app deployment with independently published content", () => {
+  it("accepts an independent publisher's revision while checking the pinned index and detail contents", async () => {
+    const current = fixture(structuredClone(local), "a".repeat(20));
+    await expect(current.check()).resolves.toMatchObject({
+      currentRevision: "a".repeat(20),
+    });
+  });
   it("accepts published rights metadata without changing legacy index shapes", async () => {
     const legacy = fixture();
     expect(legacy.index.images[0]).not.toHaveProperty("rights");
@@ -153,7 +161,7 @@ describe("app deployment with independently published content", () => {
     changed.artworks[0].title += " · corrupted";
     b.files.set(b.pointer.catalog, bytes(changed));
     await expect(b.check()).rejects.toThrow(
-      "Published catalog revision mismatch",
+      "Published index and catalog differ",
     );
   });
 

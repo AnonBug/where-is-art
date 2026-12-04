@@ -359,7 +359,7 @@ describe("navigation contracts", () => {
       mount();
       await user.click(screen.getByRole("button", { name: "外国" }));
       if (!compact)
-        expect(await screen.findByText("地图作品数：6756")).toBeTruthy();
+        expect(await screen.findByText("地图作品数：7255")).toBeTruthy();
       await user.click(screen.getByRole("button", { name: "专题" }));
       await user.click(screen.getByRole("button", { name: /达那厄/ }));
       if (!compact)
@@ -400,7 +400,7 @@ describe("navigation contracts", () => {
   });
   it("opens a shared foreign artist map with the matching directory and period", async () => {
     mount("/map?scope=artist:monet");
-    expect(await screen.findByText("地图作品数：2024")).toBeTruthy();
+    expect(await screen.findByText("地图作品数：2052")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "外国" }).getAttribute("aria-current"),
     ).toBe("page");
@@ -506,9 +506,7 @@ describe("navigation contracts", () => {
     await user.click(screen.getByRole("button", { name: "查看专题整体分布" }));
     await user.click(await screen.findByRole("button", { name: "地图博物馆" }));
     await user.click(screen.getByRole("button", { name: "返回目录" }));
-    expect(screen.getByTestId("route").textContent).toContain(
-      "/topics/danae?",
-    );
+    expect(screen.getByTestId("route").textContent).toContain("/topics/danae?");
     await user.click(screen.getByRole("button", { name: "返回专题" }));
     expect(screen.getByTestId("route").textContent).toContain(
       "/catalog/topics?",

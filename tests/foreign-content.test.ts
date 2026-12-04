@@ -29,9 +29,15 @@ describe("Western painting corpus", () => {
           : 3,
       );
       if (
-        !["titian", "rembrandt", "munch", "boucher", "fragonard", "watteau", ...Object.keys(ossResearch.counts)].includes(
-          artist.id,
-        )
+        ![
+          "titian",
+          "rembrandt",
+          "munch",
+          "boucher",
+          "fragonard",
+          "watteau",
+          ...Object.keys(ossResearch.counts),
+        ].includes(artist.id)
       )
         expect(
           scopeWorks(data, `artist:${artist.id}`).length,
@@ -44,8 +50,8 @@ describe("Western painting corpus", () => {
     expect(journey.some((w) => w.id === "fragonard-swing")).toBe(true);
     expect(journey.some((w) => w.artistIds.includes("boucher"))).toBe(false);
     expect(scopeWorks(data, "artist:leonardo")).toHaveLength(21);
-    expect(scopeWorks(data, "artist:monet")).toHaveLength(2024);
-    expect(scopeWorks(data, "artist:van-gogh")).toHaveLength(961);
+    expect(scopeWorks(data, "artist:monet")).toHaveLength(2052);
+    expect(scopeWorks(data, "artist:van-gogh")).toHaveLength(968);
     for (const id of ["boucher", "fragonard", "watteau"])
       expect(scopeWorks(data, `artist:${id}`)).toHaveLength(30);
     expect(scopeWorks(data, "artist:munch")).toHaveLength(1092);
@@ -54,7 +60,9 @@ describe("Western painting corpus", () => {
   it("retains sourced holdings where known and a whole image for every addition", () => {
     for (const work of foreign.artworks) {
       const venue = workVenues(data, work.id);
-      const privateCollection = ["klimt-danae", "schiele-danae"].includes(work.id);
+      const privateCollection = ["klimt-danae", "schiele-danae"].includes(
+        work.id,
+      );
       if (privateCollection) {
         expect(venue).toEqual([]);
         expect(work.note).toContain("私人收藏");

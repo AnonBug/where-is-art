@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { type CatalogIndex } from "../domain/atlas";
 import { loadCatalog } from "./contentDelivery";
 let cached: CatalogIndex | undefined;
 let pending: Promise<CatalogIndex> | undefined;
+const noSubscription = () => () => {};
+const noSnapshot = () => "local";
 async function load() {
   if (cached) return cached;
   if (!pending)
@@ -20,6 +22,12 @@ export function useContent() {
   const [data, setData] = useState<CatalogIndex | undefined>(cached);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const policy = data?.media?.policy;
+  const policyState = useSyncExternalStore(
+    policy?.subscribe ?? noSubscription,
+    policy?.snapshot ?? noSnapshot,
+  );
+  useEffect(() => policy?.retain(), [policy]);
   useEffect(() => {
     let active = true;
     setError("");
@@ -34,5 +42,9 @@ export function useContent() {
       active = false;
     };
   }, [attempt]);
-  return { data, error, retry: () => setAttempt((n) => n + 1) };
+  const visible = useMemo(
+    () => (data?.media ? data.media.index() : data),
+    [data, policyState],
+  );
+  return { data: visible, error, retry: () => setAttempt((n) => n + 1) };
 }

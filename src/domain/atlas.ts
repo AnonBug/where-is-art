@@ -1,4 +1,12 @@
 import { z } from "zod";
+import type { MediaSession } from "../infrastructure/mediaSession";
+
+const rights = z.object({
+  version: z.number(),
+  display: z.boolean(),
+  download: z.boolean(),
+  reason: z.string().optional(),
+});
 
 const resource = z.object({
   url: z.string(),
@@ -38,7 +46,16 @@ export const imageSchema = z.object({
   licenseLabel: z.string().optional(),
   licenseUrl: z.string().optional(),
   usageTerms: z.string().optional(),
-  quality: z.enum(["high", "standard"]),
+  quality: z.enum(["high", "standard"]).default("standard"),
+  rights: rights.optional(),
+  access: z
+    .object({
+      display: z.boolean(),
+      download: z.boolean(),
+      state: z.enum(["normal", "view_only", "hidden"]),
+    })
+    .optional(),
+  displayPermission: z.unknown().optional(),
   publicationStatus: z
     .enum(["cleared", "review-required"])
     .default("review-required"),
@@ -71,12 +88,12 @@ export const atlasSchema = z.object({
       id: z.string(),
       title: z.string(),
       artistIds: z.array(z.string()),
-      dateLabel: z.string(),
-      medium: z.string(),
+      dateLabel: z.string().default(""),
+      medium: z.string().default(""),
       catalogNumber: z.string().optional(),
       inventoryNumber: z.string().optional(),
-      description: z.string(),
-      sourceUrl: z.string(),
+      description: z.string().default(""),
+      sourceUrl: z.string().default(""),
       note: z.string().default(""),
       guide: z
         .object({
@@ -91,6 +108,7 @@ export const atlasSchema = z.object({
         })
         .optional(),
       imageStatus: z.literal("unavailable").optional(),
+      imageRightsNotice: z.string().optional(),
     }),
   ),
   venues: z.array(
@@ -145,6 +163,8 @@ export const browseAtlasSchema = atlasSchema.extend({
   images: z.array(
     imageSchema.pick({ id: true, artworkId: true, role: true }).extend({
       thumbnail: z.object({ url: z.string() }),
+      publicationStatus: z.enum(["cleared", "review-required"]).optional(),
+      rights: rights.optional(),
     }),
   ),
   venues: z.array(
@@ -171,6 +191,7 @@ export type BrowseAtlas = z.infer<typeof browseAtlasSchema>;
 export type CatalogIndex = z.infer<typeof catalogIndexSchema> & {
   /** Runtime-only base of the pinned content release, never read from JSON. */
   contentBase?: string;
+  media?: MediaSession;
 };
 export type ArtworkSummary = BrowseAtlas["artworks"][number];
 export type ImageSummary = BrowseAtlas["images"][number];
@@ -181,6 +202,7 @@ export type ArtworkContext = Pick<
   "artists" | "venues" | "holdings"
 > & {
   images: ImageAsset[];
+  media?: MediaSession;
 };
 export type Category = "china" | "foreign" | "topics" | "favorites";
 export type Scope =
@@ -203,14 +225,8 @@ export function scopeWorks<T extends ArtworkSummary>(
       .reverse()
       .flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
   }
-  // Keep researched records in the catalog, but only browse works with a
-  // whole image or a usable reference image. New media makes them visible again.
-  const visibleIds = new Set(
-    data.images
-      .filter((image) => image.role === "whole" || image.role === "reference")
-      .map((image) => image.artworkId),
-  );
-  const visible = data.artworks.filter((work) => visibleIds.has(work.id));
+  // Match the mini program: a hidden/missing image does not remove its record.
+  const visible = data.artworks;
   const [kind, id] = scope.split(":");
   if (kind === "topic") {
     const byId = new Map(visible.map((work) => [work.id, work]));
@@ -281,14 +297,8 @@ export const primaryImage = <T extends ImageSummary>(
       (image.role === "whole" || image.role === "reference"),
   );
 export function artistWorkCounts(data: BrowseAtlas): Map<string, number> {
-  const visible = new Set(
-    data.images
-      .filter((image) => image.role === "whole" || image.role === "reference")
-      .map((image) => image.artworkId),
-  );
   const counts = new Map(data.artists.map((artist) => [artist.id, 0]));
   for (const work of data.artworks) {
-    if (!visible.has(work.id)) continue;
     for (const artistId of new Set(work.artistIds))
       counts.set(artistId, (counts.get(artistId) ?? 0) + 1);
   }
@@ -318,7 +328,10 @@ export function assetUrl(url: string) {
     import.meta.env.VITE_ASSET_BASE_URL?.trim() || import.meta.env.BASE_URL;
   return `${base.replace(/\/+$/, "")}/${url.replace(/^(?:\.\/|\/)+/, "")}`;
 }
-export function validateBrowseRelations(data: BrowseAtlas): string[] {
+export function validateBrowseRelations(
+  data: BrowseAtlas,
+  allowAlternateImages = false,
+): string[] {
   const errors: string[] = [];
   for (const key of [
     "artists",
@@ -353,12 +366,12 @@ export function validateBrowseRelations(data: BrowseAtlas): string[] {
     const images = imagesByWork.get(work.id) ?? [];
     if (work.imageStatus === "unavailable") {
       if (images.length) errors.push(`作品 ${work.id} 标记无图但存在图像`);
-    } else if (
-      images.filter(
+    } else {
+      const primaryCount = images.filter(
         (image) => image.role === "whole" || image.role === "reference",
-      ).length !== 1
-    ) {
-      errors.push(`作品 ${work.id} 必须有且仅有一张全图或参考主图`);
+      ).length;
+      if (allowAlternateImages ? primaryCount < 1 : primaryCount !== 1)
+        errors.push(`作品 ${work.id} 必须有且仅有一张全图或参考主图`);
     }
   }
   for (const venue of data.venues)
@@ -385,8 +398,11 @@ export function validateBrowseRelations(data: BrowseAtlas): string[] {
   return errors;
 }
 
-export function validateRelations(data: Atlas): string[] {
-  const errors = validateBrowseRelations(data);
+export function validateRelations(
+  data: Atlas,
+  allowAlternateImages = false,
+): string[] {
+  const errors = validateBrowseRelations(data, allowAlternateImages);
   for (const image of data.images) {
     if (
       image.width <= 0 ||

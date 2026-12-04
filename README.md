@@ -121,6 +121,12 @@ OSS 默认域名的 `Content-Disposition: attachment` 不作为图片不可用�
 
 ### 本地媒体与维护命令
 
+Web 与小程序共用 `content/current.json` 指向的主目录、`content/media-archive.json` 补充图片目录、`content/topic-directory.json` 专题目录，以及 `content/media-policy.json` 图片黑名单。主目录的同 ID 图片优先；补充记录按作品 ID 合并到列表和详情，不恢复已删除的作品。将文件上传到 `media/` 后仍需在主目录或补充目录关联缩略图、预览图、原图和来源信息；浏览器不会扫描 OSS 文件目录。
+
+黑名单支持 `artist` / `work` / `image` 三种范围，`view_only` 允许浏览、关闭下载，`hidden` 隐藏图像并保留资料与收藏。Web 启动、回到前台和前台每 60 秒读取规则；失败时沿用最近有效配置，超过 10 分钟未校验则暂时隐藏图片。正在打开的列表、地图、详情和看画画布也会同步更新，下载前和写入浏览器前再次校验。删除限制不能将待核版权图片变为可下载图片。更新 OSS 规则须使用新的 `revision`、`updatedAt` 及 `Cache-Control: no-cache,max-age=0,must-revalidate`；无需重新发布两端代码。
+
+作品目录与补充图片在本次打开期间保持一致；更新目录后刷新网页即可读取。独立发布器的版本号视为不透明标识，发布检查仍校验固定版本路径、索引 SHA-256、完整索引与目录一致性、详情内容及引用关系。
+
 ```sh
 npm run media:check         # 无网络、无本地图片依赖；CI 使用此命令
 npm run media:check:remote  # 只读检查 OSS 的全部媒体，HEAD 元数据不足时 GET 校验
