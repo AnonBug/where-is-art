@@ -60,38 +60,29 @@ export function prepareCatalog(
       if (!topicMap.has(id)) topicMap.set(id, []);
       topicMap.get(id).push(t);
     }
-  const visible = new Set(
-    data.images
-      .filter((i) => ["whole", "reference"].includes(i.role))
-      .map((i) => i.artworkId),
-  );
-  const works = data.artworks
-    .filter((w) => visible.has(w.id))
-    .map((work) => {
-      const authors = work.artistIds
-        .map((id) => artists.get(id))
-        .filter(Boolean);
-      const places = holdingMap.get(work.id) || [];
-      const topics = topicMap.get(work.id) || [];
-      const passages = documents.get(work.id) || [];
-      const text = normalize(
-        [
-          work.title,
-          ...authors.map((a) => a.name),
-          ...places.flatMap((v) => [v.name, v.city, v.country]),
-          ...topics.map((t) => t.title),
-        ].join(" "),
-      );
-      return {
-        work,
-        authors,
-        places,
-        topics,
-        text,
-        passages,
-        searchText: `${text} ${passages.map((p) => p.normalized).join(" ")}`,
-      };
-    });
+  const works = data.artworks.map((work) => {
+    const authors = work.artistIds.map((id) => artists.get(id)).filter(Boolean);
+    const places = holdingMap.get(work.id) || [];
+    const topics = topicMap.get(work.id) || [];
+    const passages = documents.get(work.id) || [];
+    const text = normalize(
+      [
+        work.title,
+        ...authors.map((a) => a.name),
+        ...places.flatMap((v) => [v.name, v.city, v.country]),
+        ...topics.map((t) => t.title),
+      ].join(" "),
+    );
+    return {
+      work,
+      authors,
+      places,
+      topics,
+      text,
+      passages,
+      searchText: `${text} ${passages.map((p) => p.normalized).join(" ")}`,
+    };
+  });
   return {
     revision,
     artists: data.artists,
@@ -164,7 +155,7 @@ export function validatePlan(value, catalog) {
   return plan;
 }
 
-export function searchCatalog(catalog, plan, query, mode = "ai") {
+export function searchCatalog(catalog, plan, query, mode = "ai", limit = 30) {
   if (plan.unsupported) return { total: 0, results: [] };
   const terms = plan.terms.map(normalize);
   const places = plan.places.map(normalize);
@@ -229,11 +220,50 @@ export function searchCatalog(catalog, plan, query, mode = "ai") {
   matches.sort((a, b) => b.score - a.score);
   return {
     total: matches.length,
-    results: matches.slice(0, 30).map(({ score, ...item }) => ({
+    results: matches.slice(0, limit).map(({ score, ...item }) => ({
       ...item,
       reason: item.reason.slice(0, 220),
     })),
     mode,
+  };
+}
+
+// Match the mini program's local search before asking a model to interpret the
+// query: every whitespace-separated word must occur in catalog metadata. Do not
+// use inferred terms or individual words from a story query as unconditional hits.
+// Image availability is a presentation policy, not a metadata search filter.
+export function catalogKeywordMatches(catalog, query) {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return catalog.works
+    .filter((entry) => words.every((word) => entry.text.includes(word)))
+    .map(({ work }) => ({
+      id: work.id,
+      exact: normalize(work.title) === normalize(query),
+      titleMatch: words.every((word) => normalize(work.title).includes(word)),
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.exact) - Number(a.exact) ||
+        Number(b.titleMatch) - Number(a.titleMatch),
+    )
+    .map(({ titleMatch, ...item }) => ({
+      ...item,
+      reason: titleMatch ? "画名匹配" : "画名、画家或收藏资料关键词匹配",
+    }));
+}
+
+export function mergeKeywordMatches(matches, result) {
+  const aiById = new Map(result.results.map((item) => [item.id, item]));
+  const combined = new Map(
+    matches.map(({ exact, ...item }) => [item.id, aiById.get(item.id) || item]),
+  );
+  for (const item of result.results)
+    if (!combined.has(item.id)) combined.set(item.id, item);
+  return {
+    ...result,
+    total: combined.size,
+    results: [...combined.values()].slice(0, 30),
   };
 }
 

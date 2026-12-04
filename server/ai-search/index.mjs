@@ -4,6 +4,8 @@ import {
   validatePlan,
   searchCatalog,
   keywordSearch,
+  catalogKeywordMatches,
+  mergeKeywordMatches,
   normalize,
 } from "./search.mjs";
 import { reserveQuota } from "./quota.mjs";
@@ -16,8 +18,7 @@ import {
   reviewedResults,
 } from "./retrieval.mjs";
 
-const ROOT =
-  "https://assets.halfbvg.com/where-is-art/content/";
+const ROOT = "https://assets.halfbvg.com/where-is-art/content/";
 
 async function getJson(url) {
   const response = await fetch(url, {
@@ -278,6 +279,17 @@ export function createHandler({
         return fallback(
           "按关键词匹配画名、馆藏和已收录的作品文字与标注，未进行 AI 语义核对",
         );
+      const keywordMatches = catalogKeywordMatches(catalog, query);
+      // An exact artwork name is already resolved by the catalog. Model
+      // rewriting must not lose it, and no paid model call is needed.
+      if (keywordMatches.some((item) => item.exact))
+        return reply(200, {
+          ...mergeKeywordMatches(keywordMatches, { results: [] }),
+          revision: catalog.revision,
+          mode: "keyword",
+          ...visualMeta,
+          message: "按画名匹配" + freshnessNote,
+        });
       const cacheKey = `${catalog.revision}:${catalog.textReady !== false}:${input.visualAnnotations === true}:${catalog.visualRevision || "none"}:${Boolean(catalog.visualStale)}:${normalize(query)}`;
       const cached = cache.get(cacheKey);
       if (cached && now() - cached.time < 3600_000)
@@ -340,13 +352,16 @@ export function createHandler({
         };
       } else
         result = {
-          ...searchCatalog(catalog, planned, query),
+          ...searchCatalog(catalog, planned, query, "ai", Infinity),
           revision: catalog.revision,
           mode: "ai",
           message: planned.unsupported
             ? "暂不支持此查询，可尝试画名、画家、故事情节或收藏地点"
             : "依据站内已收录作品匹配，收藏地点不代表实时展出",
         };
+      result = mergeKeywordMatches(keywordMatches, result);
+      if (keywordMatches.length)
+        result.message = "优先展示关键词命中，并补充 AI 匹配结果";
       if (cache.size >= 256) cache.delete(cache.keys().next().value);
       result = {
         ...result,
