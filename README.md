@@ -355,6 +355,10 @@ npm run preview
 
 目录顶部的「描述你想找的画」支持自然语言搜索。浏览器向 `.env` 中的公开 `VITE_AI_SEARCH_URL` 发出 POST 请求；上海地域的 FC 3.0 函数 `where-is-art-ai-search` 使用 DeepSeek `deepseek-flash` 解析画家、站内专题、题名、收藏地与故事线索。简单目录查询直接筛选；情节与背景查询先全文检索，再让模型核对候选文字。访客无需登录，DeepSeek Key 仅保存在函数环境变量中，不能设置成 `VITE_` 变量。
 
+搜索服务与小程序、Web 一样保留完整作品目录，不以主目录是否带图判断作品能否被搜到。图片可能来自 `media-archive.json`，也可能暂时不可用；搜索只返回真实作品 ID，客户端继续按统一图片策略决定展示和下载。2026-12-04 修复《格尔尼卡》等补充图片作品在 AI 搜索中被提前过滤的问题。
+
+AI 搜索先执行目录关键词匹配，空格分隔的词必须全部命中画名、画家或收藏资料。完整画名直接返回，不消耗模型额度；其余查询保留关键词命中，再合并、去重 AI 解析或语义核对的结果，最多展示 30 件，`total` 为截断前的去重数量。模型改写失败、错误限定或返回空结果不会丢掉已有目录命中。复杂描述不会拆成若干词后无条件并入，仍需执行语义与排除条件核对。全文故事关键词模式仍可单独使用，全文出现某个词不等于满足全部语义条件。
+
 请求示例：`{"query":"有孤独感的画作","revision":"f037e97c404b757e47c4","mode":"ai","visualAnnotations":true}`。网页自动传入当前目录版本；不传 `revision` 时读取线上 `current.json`。接口只返回最多 30 个真实作品 ID、匹配依据和总数，不提供通用聊天或实时展出。关键词模式 `mode: "keyword"` 不调用模型。不发送 `visualAnnotations:true` 的旧客户端继续使用原有文字证据，避免新证据类型影响已打开的旧页面。
 
 视觉标注由 OSS 的[统一清单](https://assets.halfbvg.com/where-is-art/annotations/visual-semantics/current.json)管理，函数从清单中的各批 `manifest.json`、`annotations.json` 读取数据，不再打包标注副本。首批 100 幅和拉斐尔 193 幅整图标注共 293 幅；缺图和仅参考图记录不作为全图视觉证据。最初的 100 幅快照仅留在 `tests/fixtures/visual-search/` 作回归测试，不进入函数部署包。
@@ -397,6 +401,15 @@ npm run content:check:app
 ```
 
 部署需要已登录的官方 `aliyun` CLI，执行：
+
+现有在线函数还包含小程序代理校验和作品解读模块。只修复搜索时使用增量补丁，保留全部在线模块、密钥、来源、额度及函数配置。先以修复前的提交准备补丁并验证生成的 `output/search-patch-*/code/`，再发布；线上代码在准备后变化会拒绝覆盖，`before.zip` 留作回退：
+
+```sh
+node scripts/patch-ai-search.mjs <修复前的提交SHA>
+node scripts/patch-ai-search.mjs --publish <上一步输出的目录>
+```
+
+下列完整部署脚本用于首次部署；现有服务更新前须先同步全部线上模块和配置，不能用旧的完整部署包覆盖小程序扩展：
 
 ```sh
 node scripts/deploy-ai-search.mjs /绝对路径/私有密钥文件.env.local

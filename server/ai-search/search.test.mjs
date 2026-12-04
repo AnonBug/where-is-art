@@ -7,7 +7,7 @@ const revision = 'a'.repeat(20);
 const data = { artists: [{ id: 'monet', name: '莫奈' }, { id: 'rembrandt', name: '伦勃朗' }], topics: [{ id: 'portrait', title: '自画像', artworkIds: ['c'] }], venues: [{ id: 'orsay', name: '奥赛博物馆', city: '巴黎', country: '法国' }, { id: 'london', name: '国家美术馆', city: '伦敦', country: '英国' }], artworks: [{ id: 'a', title: '睡莲', artistIds: ['monet'] }, { id: 'b', title: '桥', artistIds: ['monet'] }, { id: 'c', title: '自画像', artistIds: ['rembrandt'] }, { id: 'hidden', title: '睡莲未配图', artistIds: ['monet'] }], holdings: [{ artworkId: 'a', venueId: 'orsay' }, { artworkId: 'b', venueId: 'london' }, { artworkId: 'c', venueId: 'london' }], images: ['a', 'b', 'c'].map(artworkId => ({ artworkId, role: 'whole' })) };
 const catalog = prepareCatalog(data, revision);
 describe('catalog-grounded search', () => {
-  it('combines artist and collection city, without inventing results or showing works without images', () => {
+  it('combines artist and collection city without inventing results', () => {
     const plan = validatePlan({ artistIds: ['monet'], places: ['巴黎'] }, catalog);
     expect(searchCatalog(catalog, plan, '巴黎的莫奈').results).toEqual([{ id: 'a', reason: '莫奈 · 奥赛博物馆（巴黎）' }]);
   });
@@ -47,7 +47,7 @@ describe('HTTP boundary', () => {
     const plan = vi.fn();
     const handler = createHandler({ getCatalog: async () => catalog, plan, reserve: async () => { if (reason === 'failure') throw new Error(); return reason; } });
     const result = JSON.parse((await handler(event(), {})).body);
-    expect(result.mode).toBe('keyword'); expect(result.results.map(x => x.id)).toEqual(['a', 'b']); expect(plan).not.toHaveBeenCalled();
+    expect(result.mode).toBe('keyword'); expect(result.results.map(x => x.id)).toEqual(['a', 'b', 'hidden']); expect(plan).not.toHaveBeenCalled();
   });
   it('rejects oversized queries, bad revisions and unapproved origins before model/quota calls', async () => {
     const reserve = vi.fn(), plan = vi.fn(); const handler = createHandler({ reserve, plan });

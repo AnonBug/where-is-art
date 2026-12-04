@@ -131,9 +131,8 @@ describe("published story retrieval", () => {
         sources: [source],
       },
     });
-    expect(
-      candidates.some((c) => ["hidden", "draft"].includes(c.entry.work.id)),
-    ).toBe(false);
+    expect(candidates.some((c) => c.entry.work.id === "hidden")).toBe(true);
+    expect(candidates.some((c) => c.entry.work.id === "draft")).toBe(false);
     expect(reviewMessages(query, candidates)[1].content).toContain(
       "不能据此断言",
     );
