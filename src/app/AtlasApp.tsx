@@ -59,7 +59,7 @@ export function AtlasApp() {
       : path[0] === "topics" && path[1]
         ? `topic:${path[1]}`
         : search.get("scope") ||
-          (path[0] === "catalog" && path[1] === "foreign"
+          (!path[0] || (path[0] === "catalog" && path[1] === "foreign")
             ? "category:foreign"
             : "category:china");
   const feedPath =
@@ -255,7 +255,7 @@ export function AtlasApp() {
   };
   useEffect(() => {
     if (!path[0])
-      navigate("/catalog/china?scope=category:china", { replace: true });
+      navigate("/catalog/foreign?scope=category:foreign", { replace: true });
     if (
       path[0] === "catalog" &&
       ["china", "foreign", "topics", "favorites"].includes(path[1])
