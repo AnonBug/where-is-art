@@ -167,16 +167,17 @@ afterEach(() => {
 });
 describe("navigation contracts", () => {
   it.each([false, true])(
-    "opens the homepage as an artwork feed without mounting the map (compact=%s)",
+    "opens the homepage with foreign artists and their artwork feed without mounting the map (compact=%s)",
     async (compact) => {
       device.compact = compact;
       mount("/");
       await waitFor(() =>
-        expect(screen.getByTestId("route").textContent).toContain(
-          "/catalog/china",
+        expect(screen.getByTestId("route").textContent).toBe(
+          "/catalog/foreign?scope=category:foreign",
         ),
       );
       expect(screen.getByLabelText("作品列表")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "外国名画" })).toBeTruthy();
       expect(screen.queryByLabelText("测试地图")).toBeNull();
       expect(
         screen.getByRole("button", { name: "查看当前作品地图" }),
@@ -184,9 +185,20 @@ describe("navigation contracts", () => {
       if (compact) {
         await userEvent.click(screen.getByRole("button", { name: "打开目录" }));
         expect(screen.getByRole("dialog", { name: "浏览目录" })).toBeTruthy();
+        expect(
+          screen
+            .getByRole("button", { name: "外国" })
+            .getAttribute("aria-current"),
+        ).toBe("page");
         await userEvent.keyboard("{Escape}");
         expect(screen.queryByRole("dialog", { name: "浏览目录" })).toBeNull();
         expect(screen.queryByLabelText("测试地图")).toBeNull();
+      } else {
+        expect(
+          screen
+            .getByRole("button", { name: "外国" })
+            .getAttribute("aria-current"),
+        ).toBe("page");
       }
     },
   );
