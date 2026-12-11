@@ -62,6 +62,48 @@ function fixture(
 }
 
 describe("app deployment with independently published content", () => {
+  it("accepts larger original scans while still rejecting mismatched dimensions", async () => {
+    const remote = structuredClone(local);
+    remote.images[0].delivery.bytes = 62_292_852;
+    await expect(fixture(remote).check()).resolves.toMatchObject({
+      artworkCount: 1,
+    });
+    remote.images[0].delivery.width += 1;
+    await expect(fixture(remote).check()).rejects.toThrow(
+      "Published content has invalid references",
+    );
+  });
+
+  it.each([2, 3])(
+    "accepts a compatible published work with %i full/reference views",
+    async (count) => {
+      const remote = structuredClone(local);
+      const primary = remote.images[0];
+      for (let i = 1; i < count; i++)
+        remote.images.push({
+          ...primary,
+          id: `${primary.id}-reference-${i}`,
+          role: "reference",
+          order: i,
+        });
+      await expect(fixture(remote).check()).resolves.toMatchObject({
+        artworkCount: 1,
+      });
+    },
+  );
+
+  it.each(["missing-primary", "duplicate-image"])(
+    "rejects invalid image relations even with multiple views allowed: %s",
+    async (problem) => {
+      const remote = structuredClone(local);
+      if (problem === "missing-primary") remote.images = [];
+      else remote.images.push({ ...remote.images[0] });
+      await expect(fixture(remote).check()).rejects.toThrow(
+        "Published content has invalid references",
+      );
+    },
+  );
+
   it("accepts an independent publisher's revision while checking the pinned index and detail contents", async () => {
     const current = fixture(structuredClone(local), "a".repeat(20));
     await expect(current.check()).resolves.toMatchObject({

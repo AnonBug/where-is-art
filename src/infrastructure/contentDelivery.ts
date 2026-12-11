@@ -61,7 +61,9 @@ export async function loadCatalog(): Promise<CatalogIndex> {
   }
   const data = catalogIndexSchema.parse(await readJson(indexUrl, !configured));
   if (
-    validateBrowseRelations(data).length ||
+    // Published works can include full-scroll, restoration and panel views.
+    // Require a primary image, while retaining ID and relation validation.
+    validateBrowseRelations(data, true).length ||
     (revision && data.detailBase !== `artwork-details/${revision}/`) ||
     (configured &&
       directory.topicIds.some(
