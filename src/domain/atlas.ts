@@ -403,6 +403,9 @@ export function validateRelations(
   allowAlternateImages = false,
 ): string[] {
   const errors = validateBrowseRelations(data, allowAlternateImages);
+  // The 20 MB limit belongs to local media preparation/check scripts.
+  // Independent releases may preserve larger originals; their file size
+  // must not invalidate readable metadata or the preview-first viewer.
   for (const image of data.images) {
     if (
       image.width <= 0 ||
@@ -411,8 +414,6 @@ export function validateRelations(
       image.delivery.height !== image.height
     )
       errors.push(`${image.id} 图像尺寸无效`);
-    if (image.delivery.kind === "image" && image.delivery.bytes > 20_000_000)
-      errors.push(`${image.id} 超过高清文件限制`);
   }
   return errors;
 }

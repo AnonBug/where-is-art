@@ -75,7 +75,7 @@ export async function checkAppContent({
   // and detail agreement, rather than requiring this build script's hash recipe.
   const catalog = atlasSchema.parse(raw);
   assert.deepEqual(
-    validateRelations(catalog),
+    validateRelations(catalog, true),
     [],
     "Published content has invalid references",
   );

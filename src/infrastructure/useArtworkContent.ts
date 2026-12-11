@@ -39,7 +39,7 @@ function load(index: CatalogIndex, id: string, key: string) {
           holdings: [],
           topics: [],
         },
-        !!index.media,
+        true,
       );
       if (
         content.work.id !== id ||
