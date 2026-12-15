@@ -1,4 +1,9 @@
 import {
+  artistRegion,
+  isArtistRegion,
+  normalizeRegion,
+} from "../domain/artistRegions";
+import {
   lazy,
   Suspense,
   useCallback,
@@ -53,15 +58,17 @@ export function AtlasApp() {
   const compact = useCompact();
   const search = new URLSearchParams(location.search);
   const path = location.pathname.split("/").filter(Boolean);
-  const scope =
+  const rawScope =
     path[0] === "catalog" && path[1] === "favorites"
       ? "favorites"
       : path[0] === "topics" && path[1]
         ? `topic:${path[1]}`
         : search.get("scope") ||
-          (!path[0] || (path[0] === "catalog" && path[1] === "foreign")
-            ? "category:foreign"
-            : "category:china");
+          (path[0] === "catalog" &&
+          isArtistRegion(normalizeRegion(path[1] || ""))
+            ? `category:${normalizeRegion(path[1])}`
+            : "category:western");
+  const scope = rawScope === "category:foreign" ? "category:western" : rawScope;
   const feedPath =
     scope === "favorites"
       ? "/catalog/favorites"
@@ -69,7 +76,7 @@ export function AtlasApp() {
         ? `/topics/${scope.slice(6)}`
         : scope.startsWith("artist:")
           ? "/works"
-          : `/catalog/${scope === "category:foreign" ? "foreign" : "china"}`;
+          : `/catalog/${isArtistRegion(scope.slice(9)) ? scope.slice(9) : "western"}`;
   const isViewer = path[0] === "artworks" && path[2] === "view";
   const isInfo = isViewer && path[3] === "info";
   const isDetail = path[0] === "artworks" && !isViewer;
@@ -255,12 +262,13 @@ export function AtlasApp() {
   };
   useEffect(() => {
     if (!path[0])
-      navigate("/catalog/foreign?scope=category:foreign", { replace: true });
+      navigate("/catalog/western?scope=category:western", { replace: true });
     if (
       path[0] === "catalog" &&
-      ["china", "foreign", "topics", "favorites"].includes(path[1])
+      (isArtistRegion(normalizeRegion(path[1] || "")) ||
+        ["topics", "favorites"].includes(path[1]))
     ) {
-      useSession.getState().setTab(path[1] as Category);
+      useSession.getState().setTab(normalizeRegion(path[1]) as Category);
       if (path[1] === "topics") useSession.getState().setTopic(null);
     }
     if (path[0] === "topics") {
@@ -283,13 +291,13 @@ export function AtlasApp() {
       const artist = data.artists.find((item) => item.id === id);
       if (!artist) return;
       useSession.setState((state) => ({
-        tab: artist.category,
+        tab: artistRegion(artist),
         topicId: null,
         expanded: {
           ...state.expanded,
-          [artist.category]: [
+          [artistRegion(artist)]: [
             ...new Set([
-              ...(state.expanded[artist.category] ?? []),
+              ...(state.expanded[artistRegion(artist)] ?? []),
               artist.periodId,
             ]),
           ],
@@ -297,7 +305,7 @@ export function AtlasApp() {
       }));
     } else if (kind === "topic" && data.topics.some((item) => item.id === id)) {
       useSession.setState({ tab: "topics", topicId: id });
-    } else if (kind === "category" && (id === "china" || id === "foreign")) {
+    } else if (kind === "category" && isArtistRegion(id)) {
       useSession.setState({ tab: id, topicId: null });
     }
   }, [data, scope, scopeDrivenScene]);

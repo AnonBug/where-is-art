@@ -437,3 +437,10 @@ node scripts/deploy-ai-search.mjs
 本次发布同时将线上已有的蒙克及洛可可作品同步回编辑源文件，保留所有原有记录与图片地址；只新增达那厄专题的八件作品。
 
 2026-11-29：专题目录的可见名单与顺序改为读取 OSS `content/topic-directory.json`，与“看会儿画”微信小程序共用。源文件为 `content/topic-directory.json`，本地内容模式使用该文件。更改可见名单时先发布所需作品/专题内容，再校验 ID 并发布目录配置（JSON、no-cache）；不需要重新部署客户端。完整 topics 保留正式专题供原有链接访问，入库/补图批次必须从 topics 删除，发布器会拒绝批次 ID。
+
+
+## 画家目录四分类（2026-12-15）
+
+Web 与小程序共用 OSS `artists[].directoryRegion`：`china` 中国、`western` 欧美、`japan` 日本、`russia` 俄罗斯（前苏联）。保留旧 `category: china | foreign`、时期、国别说明和稳定 ID，旧链接 `category:foreign` 兼容转为欧美。欧美为默认目录；中国原朝代分组保持不变，其他地区初始收起。共用流派根据所属画家分别展示，空分组隐藏。
+
+新数据应明确填写非中国画家的 directoryRegion。缺失字段的旧缓存按主要 countryLabel 兼容归类，不因出生地单独改变分类。不要由本地旧 catalog 重建线上目录；迁移脚本 `node scripts/migrate-artist-regions.mjs FULL_CATALOG CANDIDATE PLAN` 须输入最新完整 OSS 快照，再使用 OSS 维护技能校验、发布全量不可变目录。此脚本不上传或切换线上指针。

@@ -1,3 +1,9 @@
+import {
+  artistRegion,
+  normalizeRegion,
+  regionLabel,
+  type ArtistRegion,
+} from "./artistRegions.ts";
 import { z } from "zod";
 import type { MediaSession } from "../infrastructure/mediaSession";
 
@@ -76,6 +82,9 @@ export const atlasSchema = z.object({
       id: z.string(),
       name: z.string(),
       category: z.enum(["china", "foreign"]),
+      directoryRegion: z
+        .enum(["china", "western", "japan", "russia"])
+        .optional(),
       periodId: z.string(),
       lifeLabel: z.string(),
       countryLabel: z.string(),
@@ -204,11 +213,11 @@ export type ArtworkContext = Pick<
   images: ImageAsset[];
   media?: MediaSession;
 };
-export type Category = "china" | "foreign" | "topics" | "favorites";
+export type Category = ArtistRegion | "topics" | "favorites";
 export type Scope =
   | `artist:${string}`
   | `topic:${string}`
-  | "category:china"
+  | `category:${ArtistRegion}`
   | "category:foreign"
   | "favorites";
 
@@ -239,7 +248,9 @@ export function scopeWorks<T extends ArtworkSummary>(
   const ids = new Set(
     data.artists
       .filter((artist) =>
-        kind === "artist" ? artist.id === id : artist.category === id,
+        kind === "artist"
+          ? artist.id === id
+          : artistRegion(artist) === normalizeRegion(id),
       )
       .map((artist) => artist.id),
   );
@@ -252,9 +263,7 @@ export function scopeLabel(data: BrowseAtlas, scope: string) {
     ? (data.artists.find((a) => a.id === id)?.name ?? "画家")
     : kind === "topic"
       ? (data.topics.find((t) => t.id === id)?.title ?? "专题")
-      : id === "foreign"
-        ? "外国名画"
-        : "中国名画";
+      : `${regionLabel(id)}名画`;
 }
 export function venueWorks<T extends ArtworkSummary>(
   data: Pick<BrowseAtlas, "holdings">,

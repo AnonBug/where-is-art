@@ -25,8 +25,8 @@ function mount(compact = true) {
 }
 beforeEach(() => {
   useSession.setState({
-    tab: "foreign",
-    expanded: { china: ["ming"], foreign: ["renaissance"] },
+    tab: "western",
+    expanded: { china: ["ming"], western: ["renaissance"] },
     scroll: {},
   });
 });
@@ -77,7 +77,7 @@ describe("independent directory folders and saved scroll", () => {
   );
 
   it("restores a saved position on return and does not realign when closing a period", () => {
-    useSession.setState({ scroll: { "catalog:foreign": 420 } });
+    useSession.setState({ scroll: { "catalog:western": 420 } });
     const view = mount();
     const heading = screen.getByRole("button", { name: /^文艺复兴/ });
     const directory = heading.parentElement!.parentElement!;

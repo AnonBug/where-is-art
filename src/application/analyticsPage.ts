@@ -3,7 +3,10 @@ import type { AnalyticsPage } from "../infrastructure/analytics";
 
 const categories: Record<string, string> = {
   china: "中国绘画",
-  foreign: "外国绘画",
+  foreign: "欧美绘画",
+  western: "欧美绘画",
+  japan: "日本绘画",
+  russia: "俄罗斯（前苏联）绘画",
   topics: "专题目录",
   favorites: "我的收藏",
 };
@@ -46,7 +49,10 @@ export function analyticsPage(
     const [kind, id] = scope.split(":");
     let label: string | undefined;
     if (scope === "favorites") label = "我的收藏";
-    if (kind === "category" && ["china", "foreign"].includes(id))
+    if (
+      kind === "category" &&
+      ["china", "foreign", "western", "japan", "russia"].includes(id)
+    )
       label = categories[id];
     if (kind === "artist")
       label = data.artists.find((item) => item.id === id)?.name;

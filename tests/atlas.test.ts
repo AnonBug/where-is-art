@@ -105,7 +105,7 @@ describe("atlas content contract", () => {
       venueWorks(copy, selected, [holding.venueId, second.id]),
     ).toHaveLength(1);
     expect(scopeVenues(copy, selected)).toHaveLength(2);
-    const foreign = scopeWorks(data, "category:foreign");
+    const foreign = ["western", "japan", "russia"].flatMap(region => scopeWorks(data, `category:${region}`));
     expect(new Set(foreign.map((w) => w.id)).size).toBe(foreign.length);
     expect(foreign).toHaveLength(
       21 +

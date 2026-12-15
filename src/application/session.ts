@@ -28,8 +28,8 @@ interface Session {
   saveImageView: (key: string, view: ImageView) => void;
 }
 export const useSession = create<Session>((set) => ({
-  tab: "foreign",
-  expanded: { china: ["ming"], foreign: ["renaissance"] },
+  tab: "western",
+  expanded: { china: ["ming"], western: [], japan: [], russia: [] },
   collapsed: false,
   topicId: null,
   scroll: {},
