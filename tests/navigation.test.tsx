@@ -448,8 +448,8 @@ describe("navigation contracts", () => {
     expect(screen.getByRole("heading", { name: "达那厄" })).toBeTruthy();
   });
   it.each([
-    ["japan", "日本名画"],
-    ["russia", "俄苏名画"],
+    ["japan", "日名画"],
+    ["russia", "俄名画"],
   ])("opens the %s feed from a direct directory URL", async (region, label) => {
     mount(`/catalog/${region}`);
     expect(await screen.findByRole("heading", { name: label })).toBeTruthy();

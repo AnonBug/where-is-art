@@ -5,8 +5,8 @@ const categories: Record<string, string> = {
   china: "中国绘画",
   foreign: "欧美绘画",
   western: "欧美绘画",
-  japan: "日本绘画",
-  russia: "俄苏绘画",
+  japan: "日绘画",
+  russia: "俄绘画",
   topics: "专题目录",
   favorites: "我的收藏",
 };

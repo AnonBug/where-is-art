@@ -99,7 +99,7 @@ it("preserves the new region through schema parsing and partitions shared moveme
   expect(scopeWorks(data, "category:russia").map((w) => w.id)).toEqual([
     "ru-work",
   ]);
-  expect(scopeLabel(data, "category:japan")).toBe("日本名画");
+  expect(scopeLabel(data, "category:japan")).toBe("日名画");
 });
 it.each(["western", "japan", "russia", "china"] as ArtistRegion[])(
   "shows only the artists for %s, with all four tabs available",
@@ -119,7 +119,7 @@ it.each(["western", "japan", "russia", "china"] as ArtistRegion[])(
         onWork={vi.fn()}
       />,
     );
-    for (const name of ["中国", "欧美", "日本", "俄苏"])
+    for (const name of ["中国", "欧美", "日", "俄"])
       expect(screen.getByRole("button", { name })).toBeTruthy();
     const period =
       region === "japan" ? "ukiyo-e" : region === "china" ? "qing" : "realism";
