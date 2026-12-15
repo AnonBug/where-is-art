@@ -1,3 +1,4 @@
+import { ARTIST_REGIONS, artistRegion } from "../../domain/artistRegions";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useSession } from "../../application/session";
 import {
@@ -134,7 +135,8 @@ export function Catalog({
   const expanded = useSession((state) => state.expanded[tab]);
   const artistCounts = useMemo(() => artistWorkCounts(data), [data]);
   const directoryArtists = data.artists.filter(
-    (artist) => artist.directoryVisible !== false,
+    (artist) =>
+      artist.directoryVisible !== false && artistRegion(artist) === tab,
   );
   const directoryTopics = (data.directoryTopicIds ?? localDirectory.topicIds)
     .map((id) => data.topics.find((topic) => topic.id === id))
@@ -194,8 +196,7 @@ export function Catalog({
           <nav className={s.tabs} aria-label="目录分类">
             {(
               [
-                ["china", "中国"],
-                ["foreign", "外国"],
+                ...ARTIST_REGIONS,
                 ["topics", "专题"],
                 ["favorites", "收藏"],
               ] as const
@@ -283,7 +284,7 @@ export function Catalog({
             </>
           ) : (
             <div ref={scrollRef} className={s.directory}>
-              {tab === "foreign" && (
+              {tab !== "china" && tab !== "topics" && (
                 <div className={s.directoryIntro}>
                   <h2>时期与流派</h2>
                   <p>
@@ -307,12 +308,10 @@ export function Catalog({
                     </button>
                   ))
                 : data.periods
-                    .filter(
-                      (period) =>
-                        period.category === tab &&
-                        directoryArtists.some(
-                          (artist) => artist.periodId === period.id,
-                        ),
+                    .filter((period) =>
+                      directoryArtists.some(
+                        (artist) => artist.periodId === period.id,
+                      ),
                     )
                     .map((period) => (
                       <section key={period.id} className={s.period}>
@@ -357,7 +356,7 @@ export function Catalog({
                                     <strong>{artist.name}</strong>
                                     <small>
                                       {artist.lifeLabel}
-                                      {tab === "foreign" &&
+                                      {tab !== "china" &&
                                         ` · ${artist.countryLabel}`}
                                     </small>
                                   </span>

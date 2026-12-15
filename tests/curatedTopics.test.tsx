@@ -64,7 +64,8 @@ describe("curated topics", () => {
       data.artists
         .filter(
           (artist) =>
-            !["verrocchio", "watteau"].includes(artist.id) && artist.directoryVisible !== false,
+            !["verrocchio", "watteau"].includes(artist.id) &&
+            artist.directoryVisible !== false,
         )
         .map((artist) => artist.id)
         .sort(),
@@ -199,9 +200,9 @@ describe("curated topics", () => {
     ]);
 
     useSession.setState({
-      tab: "foreign",
+      tab: "western",
       expanded: {
-        foreign: copy.periods
+        western: copy.periods
           .filter((p) => p.category === "foreign")
           .map((p) => p.id),
       },

@@ -12,7 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import catalog from "../public/catalog.json";
-import { atlasSchema, type Artwork } from "../src/domain/atlas";
+import { atlasSchema, scopeWorks, type Artwork } from "../src/domain/atlas";
 import { useSession } from "../src/application/session";
 import { ArtworkFavorite } from "../src/features/artworks/ArtworkFavorite";
 import { FAVORITES_KEY } from "../src/lib/favorites";
@@ -149,7 +149,7 @@ beforeEach(() => {
     tab: "china",
     topicId: null,
     collapsed: false,
-    expanded: { china: ["ming"], foreign: ["renaissance"] },
+    expanded: { china: ["ming"], western: ["renaissance"] },
     scroll: {},
     feedLimits: {},
     cameras: {},
@@ -173,11 +173,11 @@ describe("navigation contracts", () => {
       mount("/");
       await waitFor(() =>
         expect(screen.getByTestId("route").textContent).toBe(
-          "/catalog/foreign?scope=category:foreign",
+          "/catalog/western?scope=category:western",
         ),
       );
       expect(screen.getByLabelText("作品列表")).toBeTruthy();
-      expect(screen.getByRole("heading", { name: "外国名画" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "欧美名画" })).toBeTruthy();
       expect(screen.queryByLabelText("测试地图")).toBeNull();
       expect(
         screen.getByRole("button", { name: "查看当前作品地图" }),
@@ -187,7 +187,7 @@ describe("navigation contracts", () => {
         expect(screen.getByRole("dialog", { name: "浏览目录" })).toBeTruthy();
         expect(
           screen
-            .getByRole("button", { name: "外国" })
+            .getByRole("button", { name: "欧美" })
             .getAttribute("aria-current"),
         ).toBe("page");
         await userEvent.keyboard("{Escape}");
@@ -196,7 +196,7 @@ describe("navigation contracts", () => {
       } else {
         expect(
           screen
-            .getByRole("button", { name: "外国" })
+            .getByRole("button", { name: "欧美" })
             .getAttribute("aria-current"),
         ).toBe("page");
       }
@@ -396,8 +396,12 @@ describe("navigation contracts", () => {
       mount();
       if (compact)
         await user.click(screen.getByRole("button", { name: "打开目录" }));
-      await user.click(screen.getByRole("button", { name: "外国" }));
-      expect(screen.getByText("7255 幅作品")).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "欧美" }));
+      expect(
+        screen.getByText(
+          `${scopeWorks(data, "category:western").length} 幅作品`,
+        ),
+      ).toBeTruthy();
       expect(screen.queryByLabelText("测试地图")).toBeNull();
       if (compact)
         await user.click(screen.getByRole("button", { name: "打开目录" }));
@@ -443,11 +447,31 @@ describe("navigation contracts", () => {
     );
     expect(screen.getByRole("heading", { name: "达那厄" })).toBeTruthy();
   });
+  it.each([
+    ["japan", "日本名画"],
+    ["russia", "俄罗斯（前苏联）名画"],
+  ])("opens the %s feed from a direct directory URL", async (region, label) => {
+    mount(`/catalog/${region}`);
+    expect(await screen.findByRole("heading", { name: label })).toBeTruthy();
+    expect(useSession.getState().tab).toBe(region);
+    expect(
+      screen.getByText(
+        `${scopeWorks(data, `category:${region}`).length} 幅作品`,
+      ),
+    ).toBeTruthy();
+  });
+  it("keeps legacy foreign links working with the western directory selected", async () => {
+    mount("/catalog/foreign?scope=category:foreign");
+    expect(
+      await screen.findByRole("heading", { name: "欧美名画" }),
+    ).toBeTruthy();
+    expect(useSession.getState().tab).toBe("western");
+  });
   it("opens a shared foreign artist map with the matching directory and period", async () => {
     mount("/map?scope=artist:monet");
     expect(await screen.findByText("地图作品数：2052")).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "外国" }).getAttribute("aria-current"),
+      screen.getByRole("button", { name: "欧美" }).getAttribute("aria-current"),
     ).toBe("page");
     expect(screen.getByRole("button", { name: /克洛德·莫奈/ })).toBeTruthy();
     expect(
