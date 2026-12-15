@@ -1,8 +1,8 @@
 export const ARTIST_REGIONS = [
   ["china", "中国"],
   ["western", "欧美"],
-  ["japan", "日本"],
-  ["russia", "俄罗斯（前苏联）"],
+  ["japan", "日"],
+  ["russia", "俄"],
 ] as const;
 export type ArtistRegion = (typeof ARTIST_REGIONS)[number][0];
 export function isArtistRegion(value: string): value is ArtistRegion {
