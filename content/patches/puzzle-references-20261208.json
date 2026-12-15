@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-12-08",
+  "purpose": "为名画拼图的四幅作品建立对应的高清浏览详情；版画保留芝加哥藏印本。",
+  "artists": [
+    {
+      "id": "rousseau",
+      "name": "亨利·卢梭",
+      "category": "foreign",
+      "periodId": "post-impressionism",
+      "lifeLabel": "1844—1910",
+      "countryLabel": "法国",
+      "directoryVisible": true,
+      "sourceUrl": "https://www.moma.org/collection/works/80172"
+    },
+    {
+      "id": "morisot",
+      "name": "贝尔特·莫里索",
+      "category": "foreign",
+      "periodId": "impressionism",
+      "lifeLabel": "1841—1895",
+      "countryLabel": "法国",
+      "directoryVisible": true,
+      "sourceUrl": "https://www.musee-orsay.fr/fr/oeuvres/le-berceau-1132"
+    }
+  ],
+  "artworks": [
+    {
+      "id": "klee-cat-bird",
+      "title": "猫与鸟",
+      "artistIds": [
+        "klee"
+      ],
+      "dateLabel": "1928年",
+      "medium": "石膏底画布上油彩与墨，裱于木板",
+      "description": "耳朵、眼睛与鼻子都是简单形状，小鸟像是猫脑袋里的一个念头。",
+      "sourceUrl": "https://www.moma.org/collection/works/79456",
+      "note": "作品与年代据收藏机构著录；收藏著录不代表实时展出。"
+    },
+    {
+      "id": "rousseau-sleeping-gypsy",
+      "title": "沉睡的吉普赛人",
+      "artistIds": [
+        "rousseau"
+      ],
+      "dateLabel": "1897年",
+      "medium": "布面油画",
+      "description": "月光照亮彩色衣裙，狮子的尾巴与远处山脉画出了不同的曲线。",
+      "sourceUrl": "https://www.moma.org/collection/works/80172",
+      "note": "作品与年代据收藏机构著录；收藏著录不代表实时展出。"
+    },
+    {
+      "id": "hokusai-great-wave",
+      "title": "神奈川冲浪里",
+      "artistIds": [
+        "hokusai"
+      ],
+      "dateLabel": "约1830—1833年",
+      "medium": "彩色木版画",
+      "description": "巨浪与小小的富士山彼此呼应，细长的船身藏在蓝色波涛中。",
+      "sourceUrl": "https://www.artic.edu/artworks/24645",
+      "note": "芝加哥艺术博物馆馆藏编号 1925.3245 的印本，独立于洛杉矶郡艺术博物馆印本；收藏著录不代表实时展出。"
+    },
+    {
+      "id": "morisot-cradle",
+      "title": "摇篮",
+      "artistIds": [
+        "morisot"
+      ],
+      "dateLabel": "1872年",
+      "medium": "布面油画",
+      "description": "母亲与婴儿弯曲的手臂相互呼应，轻薄的白纱把两人联系起来。",
+      "sourceUrl": "https://www.musee-orsay.fr/fr/oeuvres/le-berceau-1132",
+      "note": "作品与年代据收藏机构著录；收藏著录不代表实时展出。"
+    }
+  ],
+  "images": [
+    {
+      "id": "klee-cat-bird-whole",
+      "artworkId": "klee-cat-bird",
+      "role": "whole",
+      "label": "全图",
+      "order": 0,
+      "width": 2592,
+      "height": 1944,
+      "thumbnail": {
+        "url": "media/puzzle-reference/klee-cat-bird/e2b194dbb30cf6bf08e3/thumb.webp",
+        "width": 320,
+        "height": 240,
+        "bytes": 8052,
+        "sha256": "4f756e7a62237909c40ee767d8bb5e71ca402887e685013fca3c5935ee19834a"
+      },
+      "preview": {
+        "url": "media/puzzle-reference/klee-cat-bird/e2b194dbb30cf6bf08e3/preview.webp",
+        "width": 1280,
+        "height": 960,
+        "bytes": 241204,
+        "sha256": "c8d043ff52bcd6832f4294b7812409c418e3fcee2cf65d99267e9b4c15dc632f"
+      },
+      "delivery": {
+        "kind": "image",
+        "format": "jpeg",
+        "url": "media/puzzle-reference/klee-cat-bird/e2b194dbb30cf6bf08e3/detail.jpg",
+        "width": 2592,
+        "height": 1944,
+        "bytes": 1131390,
+        "sha256": "1c6b23f18e4691dab212d0f213768f66d2b960fa7c8d7962eba8cd7216a8fa74"
+      },
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Klee_Paul_Cat_and_Bird.jpg",
+      "sourceImageUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Klee_Paul_Cat_and_Bird.jpg",
+      "sourceHash": "e2b194dbb30cf6bf08e3a8bac57712627b2a288d70bf447e62bdbf6e8ba4a031",
+      "credit": "保罗·克利；Wikimedia Commons；Klee Paul Cat and Bird.jpg",
+      "licenseLabel": "Public domain（Commons 公版复制品）",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "quality": "high",
+      "publicationStatus": "cleared",
+      "rights": {
+        "version": 1,
+        "display": true,
+        "download": true,
+        "reason": "open"
+      },
+      "processing": {
+        "profile": "puzzle-reference-v1",
+        "sourceWidth": 2592,
+        "sourceHeight": 1944,
+        "sourceBytes": 2303953,
+        "originalUrl": "media/puzzle-reference/klee-cat-bird/e2b194dbb30cf6bf08e3/original.jpg",
+        "longestEdgeLimit": 3840,
+        "note": "保留源图完整画面与比例；原文件归档，展示最长边不超过3840像素，不放大；预览与缩略图等比例缩小。"
+      }
+    },
+    {
+      "id": "rousseau-sleeping-gypsy-whole",
+      "artworkId": "rousseau-sleeping-gypsy",
+      "role": "whole",
+      "label": "全图",
+      "order": 0,
+      "width": 3840,
+      "height": 2453,
+      "thumbnail": {
+        "url": "media/puzzle-reference/rousseau-sleeping-gypsy/915217f60b2f56aad0df/thumb.webp",
+        "width": 320,
+        "height": 204,
+        "bytes": 7602,
+        "sha256": "0a565d325c27069c5a8eb9a4206852f4a43aa5f1d7fdc1dc3e03b6a6b8b7cb55"
+      },
+      "preview": {
+        "url": "media/puzzle-reference/rousseau-sleeping-gypsy/915217f60b2f56aad0df/preview.webp",
+        "width": 1280,
+        "height": 818,
+        "bytes": 92658,
+        "sha256": "83ed457cb1d17cba90e3e728362bf718a3bb85c221222ab2340d3925af9b6220"
+      },
+      "delivery": {
+        "kind": "image",
+        "format": "jpeg",
+        "url": "media/puzzle-reference/rousseau-sleeping-gypsy/915217f60b2f56aad0df/detail.jpg",
+        "width": 3840,
+        "height": 2453,
+        "bytes": 1513190,
+        "sha256": "5234fff60eaca67e3eb485066067253a8e0306b1d1cdf12cbfca15470af6ba15"
+      },
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:La_Boh%C3%A9mienne_endormie.jpg",
+      "sourceImageUrl": "https://upload.wikimedia.org/wikipedia/commons/0/06/La_Boh%C3%A9mienne_endormie.jpg",
+      "sourceHash": "915217f60b2f56aad0df22cb9588779c9dc5668e2a986c51888624931ca767a4",
+      "credit": "亨利·卢梭；Wikimedia Commons；La Bohémienne endormie.jpg",
+      "licenseLabel": "Public domain（Commons 公版复制品）",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "quality": "high",
+      "publicationStatus": "cleared",
+      "rights": {
+        "version": 1,
+        "display": true,
+        "download": true,
+        "reason": "open"
+      },
+      "processing": {
+        "profile": "puzzle-reference-v1",
+        "sourceWidth": 5411,
+        "sourceHeight": 3457,
+        "sourceBytes": 6725346,
+        "originalUrl": "media/puzzle-reference/rousseau-sleeping-gypsy/915217f60b2f56aad0df/original.jpg",
+        "longestEdgeLimit": 3840,
+        "note": "保留源图完整画面与比例；原文件归档，展示最长边不超过3840像素，不放大；预览与缩略图等比例缩小。"
+      }
+    },
+    {
+      "id": "hokusai-great-wave-whole",
+      "artworkId": "hokusai-great-wave",
+      "role": "whole",
+      "label": "全图",
+      "order": 0,
+      "width": 3000,
+      "height": 2056,
+      "thumbnail": {
+        "url": "media/puzzle-reference/hokusai-great-wave/99cfc00fddb45e5b54e7/thumb.webp",
+        "width": 320,
+        "height": 219,
+        "bytes": 17600,
+        "sha256": "73fff3abffd186eacfe5a4731ab04ece910351712616c404d2b62ff6d2bb688d"
+      },
+      "preview": {
+        "url": "media/puzzle-reference/hokusai-great-wave/99cfc00fddb45e5b54e7/preview.webp",
+        "width": 1280,
+        "height": 877,
+        "bytes": 275466,
+        "sha256": "9cf2099f5a4c7d9bf0054bfb781504626bf2b026d659f9a956868b1e9321f930"
+      },
+      "delivery": {
+        "kind": "image",
+        "format": "jpeg",
+        "url": "media/puzzle-reference/hokusai-great-wave/99cfc00fddb45e5b54e7/detail.jpg",
+        "width": 3000,
+        "height": 2056,
+        "bytes": 1514903,
+        "sha256": "77c6abe6341028b0db8f58e28e9b1b42462e6c1f9c27ca8474ba1416ed6ac197"
+      },
+      "sourceUrl": "https://www.artic.edu/artworks/24645",
+      "sourceImageUrl": "https://www.artic.edu/iiif/2/b3974542-b9b4-7568-fc4b-966738f61d78/full/3000,/0/default.jpg",
+      "sourceHash": "99cfc00fddb45e5b54e7843c451370a1f604b1d68ea660177ea34788181765ac",
+      "credit": "Katsushika Hokusai；Art Institute of Chicago；Clarence Buckingham Collection",
+      "licenseLabel": "CC0 1.0（馆方开放图像）",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "quality": "high",
+      "publicationStatus": "cleared",
+      "rights": {
+        "version": 1,
+        "display": true,
+        "download": true,
+        "reason": "open"
+      },
+      "processing": {
+        "profile": "puzzle-reference-v1",
+        "sourceWidth": 3000,
+        "sourceHeight": 2056,
+        "sourceBytes": 2513447,
+        "originalUrl": "media/puzzle-reference/hokusai-great-wave/99cfc00fddb45e5b54e7/original.jpg",
+        "longestEdgeLimit": 3840,
+        "note": "保留源图完整画面与比例；原文件归档，展示最长边不超过3840像素，不放大；预览与缩略图等比例缩小。"
+      }
+    },
+    {
+      "id": "morisot-cradle-whole",
+      "artworkId": "morisot-cradle",
+      "role": "whole",
+      "label": "全图",
+      "order": 0,
+      "width": 3152,
+      "height": 3840,
+      "thumbnail": {
+        "url": "media/puzzle-reference/morisot-cradle/b1fb3b6c7608e6eff2c7/thumb.webp",
+        "width": 263,
+        "height": 320,
+        "bytes": 9908,
+        "sha256": "2035de7bff820a865804ccc1aacb034bd82a25b8815b6afd4916b110b772c4a1"
+      },
+      "preview": {
+        "url": "media/puzzle-reference/morisot-cradle/b1fb3b6c7608e6eff2c7/preview.webp",
+        "width": 1051,
+        "height": 1280,
+        "bytes": 255566,
+        "sha256": "2b4433af05b08d3116085117076a4a3506540042d6c1da596439d7605004d69d"
+      },
+      "delivery": {
+        "kind": "image",
+        "format": "jpeg",
+        "url": "media/puzzle-reference/morisot-cradle/b1fb3b6c7608e6eff2c7/detail.jpg",
+        "width": 3152,
+        "height": 3840,
+        "bytes": 4046644,
+        "sha256": "b3b7218de7436fd31dfe820e52aee181ac9a96ddbe2e8a3b9ef7256f0f66b84b"
+      },
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Berthe_Morisot_-_The_Cradle_-_Google_Art_Project.jpg",
+      "sourceImageUrl": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Berthe_Morisot_-_The_Cradle_-_Google_Art_Project.jpg",
+      "sourceHash": "b1fb3b6c7608e6eff2c73e8c9e2654e3e116f41266cbeab0c1e2acb4d0d6bb24",
+      "credit": "贝尔特·莫里索；Wikimedia Commons；Berthe Morisot - The Cradle - Google Art Project.jpg",
+      "licenseLabel": "Public domain（Commons 公版复制品）",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "quality": "high",
+      "publicationStatus": "cleared",
+      "rights": {
+        "version": 1,
+        "display": true,
+        "download": true,
+        "reason": "open"
+      },
+      "processing": {
+        "profile": "puzzle-reference-v1",
+        "sourceWidth": 4105,
+        "sourceHeight": 5001,
+        "sourceBytes": 11761246,
+        "originalUrl": "media/puzzle-reference/morisot-cradle/b1fb3b6c7608e6eff2c7/original.jpg",
+        "longestEdgeLimit": 3840,
+        "note": "保留源图完整画面与比例；原文件归档，展示最长边不超过3840像素，不放大；预览与缩略图等比例缩小。"
+      }
+    }
+  ],
+  "holdings": [
+    {
+      "artworkId": "klee-cat-bird",
+      "venueId": "moma",
+      "note": "馆藏归属已核对，不代表实时展出。",
+      "verifiedAt": "2026-12-08",
+      "sourceUrl": "https://www.moma.org/collection/works/79456"
+    },
+    {
+      "artworkId": "rousseau-sleeping-gypsy",
+      "venueId": "moma",
+      "note": "馆藏归属已核对，不代表实时展出。",
+      "verifiedAt": "2026-12-08",
+      "sourceUrl": "https://www.moma.org/collection/works/80172"
+    },
+    {
+      "artworkId": "hokusai-great-wave",
+      "venueId": "artic",
+      "note": "馆藏归属已核对，不代表实时展出。",
+      "verifiedAt": "2026-12-08",
+      "sourceUrl": "https://www.artic.edu/artworks/24645"
+    },
+    {
+      "artworkId": "morisot-cradle",
+      "venueId": "orsay",
+      "note": "馆藏归属已核对，不代表实时展出。",
+      "verifiedAt": "2026-12-08",
+      "sourceUrl": "https://www.musee-orsay.fr/fr/oeuvres/le-berceau-1132"
+    }
+  ]
+}
