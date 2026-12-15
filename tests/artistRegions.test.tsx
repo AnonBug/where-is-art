@@ -119,7 +119,7 @@ it.each(["western", "japan", "russia", "china"] as ArtistRegion[])(
         onWork={vi.fn()}
       />,
     );
-    for (const name of ["中国", "欧美", "日本", "俄罗斯（前苏联）"])
+    for (const name of ["中国", "欧美", "日本", "俄苏"])
       expect(screen.getByRole("button", { name })).toBeTruthy();
     const period =
       region === "japan" ? "ukiyo-e" : region === "china" ? "qing" : "realism";

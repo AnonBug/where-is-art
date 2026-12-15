@@ -449,7 +449,7 @@ describe("navigation contracts", () => {
   });
   it.each([
     ["japan", "日本名画"],
-    ["russia", "俄罗斯（前苏联）名画"],
+    ["russia", "俄苏名画"],
   ])("opens the %s feed from a direct directory URL", async (region, label) => {
     mount(`/catalog/${region}`);
     expect(await screen.findByRole("heading", { name: label })).toBeTruthy();
