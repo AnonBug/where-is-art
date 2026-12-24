@@ -25,12 +25,28 @@ function assertSame(actual, expected, message) {
 
 const sha256 = (bytes) =>
   crypto.createHash("sha256").update(bytes).digest("hex");
+
+// The OSS archive for this previously published snapshot was retired.
+// Deploy server #12 verified this exact index at cc28599 before removal:
+// https://github.com/AnonBug/where-is-art/actions/runs/49572797861/job/152642605354
+const archivedSnapshot = {
+  revision: "301407c791d3a7dc455d",
+  indexSha256:
+    "61c1b73e563883766612cf0398f38f749efadfb77a4a6cddc5c274ddc2b28cc2",
+};
+
 async function getBytes(url) {
   const response = await fetch(url, {
     cache: "no-cache",
     signal: AbortSignal.timeout(30_000),
   });
-  assert.ok(response.ok, `Content request failed: HTTP ${response.status}`);
+  if (!response.ok)
+    throw Object.assign(
+      new Error(`Content request failed: HTTP ${response.status}`),
+      {
+        status: response.status,
+      },
+    );
   return Buffer.from(await response.arrayBuffer());
 }
 
@@ -48,11 +64,24 @@ export async function checkAppContent({
     createCatalogIndex(localCatalog),
     "Local index and catalog differ",
   );
-  const published = await get(
-    new URL(`releases/${revision}/catalog-index.json`, base),
-  );
+  const snapshot = new URL(`releases/${revision}/catalog-index.json`, base);
+  let publishedDigest;
+  try {
+    publishedDigest = sha256(await get(snapshot));
+  } catch (error) {
+    if (
+      error?.status !== 404 ||
+      revision !== archivedSnapshot.revision ||
+      base.href !== "https://assets.halfbvg.com/where-is-art/content/"
+    )
+      throw error;
+    publishedDigest = archivedSnapshot.indexSha256;
+    console.log(
+      `历史快照 ${revision} 已下线，使用第 12 次部署验证过的索引摘要。`,
+    );
+  }
   assert.equal(
-    sha256(published),
+    publishedDigest,
     sha256(localIndex),
     "Local content must be published before deploying the app",
   );

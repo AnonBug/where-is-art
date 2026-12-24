@@ -186,6 +186,42 @@ describe("app deployment with independently published content", () => {
     await expect(check()).rejects.toThrow("Missing published file");
   });
 
+  it("checks the retired snapshot against its verified digest and still validates live data", async () => {
+    const { files, pointer } = fixture();
+    const archived = bytes(createCatalogIndex(full));
+    const missing = Object.assign(new Error("Not found"), { status: 404 });
+    const checkArchive = (localIndex = archived, failure = missing) =>
+      checkAppContent({
+        base: new URL("https://assets.halfbvg.com/where-is-art/content/"),
+        localCatalog: full,
+        localIndex,
+        get: async (url: URL) => {
+          const value = files.get(url.pathname.split("/content/")[1]);
+          if (!value) throw failure;
+          return value;
+        },
+      });
+    // A later repository catalog still needs its own published snapshot.
+    if (contentRevision(full) !== "301407c791d3a7dc455d") {
+      await expect(checkArchive()).rejects.toThrow("Not found");
+      return;
+    }
+    await expect(checkArchive()).resolves.toMatchObject({
+      currentRevision: pointer.revision,
+    });
+    await expect(
+      checkArchive(Buffer.concat([archived, Buffer.from(" ")])),
+    ).rejects.toThrow("Local content must be published");
+    await expect(
+      checkArchive(
+        archived,
+        Object.assign(new Error("Service unavailable"), { status: 503 }),
+      ),
+    ).rejects.toThrow("Service unavailable");
+    files.delete(pointer.index);
+    await expect(checkArchive()).rejects.toThrow("Not found");
+  });
+
   it("rejects unsupported live schemas", async () => {
     const { files, pointer, check } = fixture();
     files.set("current.json", bytes({ ...pointer, schemaVersion: 2 }));
