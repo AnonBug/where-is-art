@@ -50,6 +50,7 @@ export function ArtworkDetails({
   const preview = (
     <ArtworkImage
       key={image?.id ?? work.id}
+      crossOrigin="anonymous"
       src={image?.preview.url}
       alt={`${work.title}${!image ? "暂无可用图像" : image.role === "reference" ? "参考图" : image.label}`}
     />

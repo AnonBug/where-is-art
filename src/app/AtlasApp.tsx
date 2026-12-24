@@ -21,6 +21,7 @@ import { trackPage } from "../infrastructure/analytics";
 import { useFavorites } from "../hooks/useFavorites";
 import {
   assetUrl,
+  primaryImage,
   scopeWorks,
   scopeLabel,
   type ArtworkSummary,
@@ -37,6 +38,7 @@ import {
 } from "../features/catalog/ArtworkFeed";
 import { useAiSearch } from "../features/catalog/AiSearch";
 import localDirectory from "../../content/topic-directory.json";
+import { ViewerStart } from "../features/viewer/ViewerPreview";
 import { ArtworkDetails } from "../features/artworks/ArtworkDetails";
 import { ArtworkInfoPanel } from "../features/artworks/ArtworkInfoPanel";
 import { EmptyState, Icon, IconButton } from "../shared/ui";
@@ -88,17 +90,26 @@ export function AtlasApp() {
   const content = useArtworkContent(data, requestedId);
   const artworkData = useMemo(
     () =>
-      data && content.data
+      data && (content.data || isViewer)
         ? {
             artists: data.artists,
             venues: data.venues,
             holdings: data.holdings,
-            images: content.data.images,
+            images: content.data?.images ?? [],
             media: data.media,
           }
         : undefined,
-    [data, content.data],
+    [data, content.data, isViewer],
   );
+  const assetId = isViewer ? search.get("asset") || undefined : undefined;
+  const initialImage = useMemo(() => {
+    if (!isViewer || !data || !requestedId) return;
+    return assetId
+      ? data.images.find(
+          (image) => image.artworkId === requestedId && image.id === assetId,
+        )
+      : primaryImage(data, requestedId);
+  }, [data, requestedId, isViewer, assetId]);
   const panel = isDetail;
   const mapScene = path[0] === "map" || isDetail || path[0] === "venues";
   const topicDirectory = path[0] === "catalog" && path[1] === "topics";
@@ -473,7 +484,7 @@ export function AtlasApp() {
       <ArtworkDetails
         data={artworkData}
         work={work}
-        assetId={isViewer ? search.get("asset") || undefined : undefined}
+        assetId={assetId}
         showPreview={!isViewer}
         favorite={favorites.has(work.id)}
         onToggleFavorite={() => toggleFavorite(work.id)}
@@ -665,25 +676,37 @@ export function AtlasApp() {
           </section>
         </>
       )}
-      {isViewer && work && artworkData && (
+      {isViewer && summary && artworkData && (
         <Suspense
-          fallback={<div className={s.viewerLoading}>正在准备画布…</div>}
+          fallback={
+            <ViewerStart
+              image={initialImage}
+              title={summary.title}
+              onBack={back}
+            />
+          }
         >
           <ArtworkViewer
             data={artworkData}
-            work={work}
-            assetId={search.get("asset") || undefined}
+            work={work ?? summary}
+            initialImage={initialImage}
+            contentFailure={
+              content.error
+                ? { message: content.error, retry: content.retry }
+                : undefined
+            }
+            assetId={assetId}
             compact={compact}
             infoOpen={isInfo}
-            favorite={favorites.has(work.id)}
-            onToggleFavorite={() => toggleFavorite(work.id)}
+            favorite={favorites.has(summary.id)}
+            onToggleFavorite={() => toggleFavorite(summary.id)}
             storageError={storageError}
             onBack={back}
             onZoomIn={guide.onZoomIn}
             onInfo={() =>
               isInfo
                 ? back()
-                : go(`/artworks/${work.id}/view/info`, {
+                : go(`/artworks/${summary.id}/view/info`, {
                     ...(expandedVenue ? { venue: expandedVenue } : {}),
                     ...(search.get("asset")
                       ? { asset: search.get("asset")! }
@@ -693,7 +716,7 @@ export function AtlasApp() {
             onCanvasInteraction={isInfo ? dismissInformation : undefined}
             onAsset={(id) =>
               go(
-                `/artworks/${work.id}/view`,
+                `/artworks/${summary.id}/view`,
                 {
                   ...(expandedVenue ? { venue: expandedVenue } : {}),
                   asset: id,
@@ -703,14 +726,6 @@ export function AtlasApp() {
             }
           />
         </Suspense>
-      )}
-      {isViewer && summary && !work && (
-        <div className={s.viewerLoading}>
-          <div>
-            <IconButton icon="back" label="退出看画" onClick={back} />
-            {loadingInformation}
-          </div>
-        </div>
       )}
       {isViewer && !summary && (
         <EmptyState title="暂未找到这幅作品">

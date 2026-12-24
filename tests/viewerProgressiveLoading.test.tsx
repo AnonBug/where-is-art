@@ -27,7 +27,11 @@ Object.assign(sdk.open, { Point: OSD.Point });
 const data = atlasSchema.parse(catalog);
 let resizeViewer: () => void;
 
-function mount(workId = "tang-yin-01", compact = false) {
+function mount(
+  workId = "tang-yin-01",
+  compact = false,
+  waitForMetadata = false,
+) {
   const asset = primaryImage(data, workId)!;
   const size = new OSD.Point(asset.delivery.width, asset.delivery.height);
   const viewport = new OSD.Viewport({
@@ -37,6 +41,7 @@ function mount(workId = "tang-yin-01", compact = false) {
   });
   viewport.resetContentSize(size);
   const preview = {
+    lastDrawn: [{ tile: { loaded: true, opacity: 1 } }],
     getContentSize: () => size,
     getFullyLoaded: vi.fn(() => false),
     viewportToImageCoordinates: (point: OpenSeadragon.Point) =>
@@ -46,7 +51,10 @@ function mount(workId = "tang-yin-01", compact = false) {
     viewportToImageZoom: (zoom: number) => (zoom * 1280) / size.x,
     imageToViewportZoom: (scale: number) => (scale * size.x) / 1280,
   };
-  const detail = { getFullyLoaded: vi.fn(() => false) };
+  const detail = {
+    lastDrawn: [{ tile: { loaded: true, opacity: 1 } }],
+    getFullyLoaded: vi.fn(() => false),
+  };
   const events = new OSD.EventSource();
   const addTiledImage = vi.fn();
   const destroy = vi.fn();
@@ -60,14 +68,24 @@ function mount(workId = "tang-yin-01", compact = false) {
     forceRedraw: vi.fn(),
     destroy,
   });
-  function FavoriteViewer() {
+  const fullWork = data.artworks.find((work) => work.id === workId)!;
+  function FavoriteViewer({ pending = false }: { pending?: boolean }) {
     const [favorite, setFavorite] = useState(false);
     return (
       <ArtworkViewer
         favorite={favorite}
         onToggleFavorite={() => setFavorite((value) => !value)}
-        data={data}
-        work={data.artworks.find((work) => work.id === workId)!}
+        data={pending ? { ...data, images: [] } : data}
+        initialImage={asset}
+        work={
+          pending
+            ? {
+                id: workId,
+                title: fullWork.title,
+                artistIds: fullWork.artistIds,
+              }
+            : fullWork
+        }
         compact={compact}
         infoOpen={false}
         onBack={vi.fn()}
@@ -77,7 +95,15 @@ function mount(workId = "tang-yin-01", compact = false) {
       />
     );
   }
-  const view = render(<FavoriteViewer />);
+  const view = render(<FavoriteViewer pending={waitForMetadata} />);
+  if (waitForMetadata) {
+    const poster = view.container.querySelector("img[crossorigin=anonymous]")!;
+    Object.defineProperties(poster, {
+      naturalWidth: { value: asset.preview.width },
+      naturalHeight: { value: asset.preview.height },
+    });
+    fireEvent.load(poster);
+  }
   const emit = (type: string, args = {}) =>
     act(() => events.raiseEvent(type, args));
   emit("open");
@@ -95,6 +121,7 @@ function mount(workId = "tang-yin-01", compact = false) {
   }
   return {
     ...view,
+    supplyMetadata: () => view.rerender(<FavoriteViewer />),
     asset,
     viewport,
     preview,
@@ -142,6 +169,9 @@ it.each(["mona", "tang-yin-02"])(
     const { asset, addTiledImage } = mount(workId);
     const options = sdk.open.mock.calls[0][0];
     expect(options.crossOriginPolicy).toBe("Anonymous");
+    expect(options.loadTilesWithAjax).toBe(false);
+    const poster = document.querySelector("img[crossorigin=anonymous]");
+    expect(poster?.getAttribute("src")).toBe(base + asset.preview.url);
     expect(options.tileSources.getTileUrl()).toBe(base + asset.preview.url);
     const source = addTiledImage.mock.calls[0][0].tileSource;
     expect(asset.delivery.kind === "dzi" ? source : source.url).toBe(
@@ -194,7 +224,7 @@ it.each(["tang-yin-01", "tang-yin-02", "mona"])(
     );
     drawPreview();
     expect(screen.queryByText("正在加载画作细节…")).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("高清图加载中…");
     const homeZoom = viewport.getZoom(true);
     zoomIn();
     expect(viewport.getZoom(true)).toBeGreaterThan(homeZoom);
@@ -205,10 +235,11 @@ it.each(["tang-yin-01", "tang-yin-02", "mona"])(
     const saved = useSession.getState().imageViews[`${workId}:${asset.id}`];
 
     act(() => vi.advanceTimersByTime(16000));
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("高清图加载中…");
     act(() => addTiledImage.mock.calls[0][0].success());
     detail.getFullyLoaded.mockReturnValue(true);
     emit("update-viewport");
+    expect(screen.queryByRole("status")).toBeNull();
     expect(viewport.getCenter(true)).toEqual(center);
     expect(viewport.getZoom(true)).toBe(zoom);
     expect(useSession.getState().imageViews[`${workId}:${asset.id}`]).toEqual(
@@ -465,6 +496,12 @@ it("keeps the preview usable after a detail failure and ignores late callbacks a
   const before = viewport.getZoom(true);
   zoomIn();
   expect(viewport.getZoom(true)).toBeGreaterThan(before);
+  const zoom = viewport.getZoom(true);
+  fireEvent.click(screen.getByRole("button", { name: "重试" }));
+  expect(addTiledImage).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("status").textContent).toBe("高清图加载中…");
+  expect(viewport.getZoom(true)).toBe(zoom);
+  expect(destroy).not.toHaveBeenCalled();
   unmount();
   act(() => {
     request.success();
@@ -499,3 +536,52 @@ it.each([false, true])(
     expect(screen.getByRole("button", { name: "退出看画" })).toBeTruthy();
   },
 );
+
+it("keeps the poster when a failed tile counts as loaded but nothing was drawn", () => {
+  const { container, preview, detail, drawPreview, addTiledImage, emit } =
+    mount();
+  const poster = container.querySelector(
+    "img[crossorigin=anonymous]",
+  )!.parentElement!;
+  preview.lastDrawn = [];
+  drawPreview();
+  expect(poster.hidden).toBe(false);
+  act(() => addTiledImage.mock.calls[0][0].success());
+  detail.getFullyLoaded.mockReturnValue(true);
+  detail.lastDrawn[0].tile.opacity = 0;
+  emit("update-viewport");
+  expect(poster.hidden).toBe(false);
+  detail.lastDrawn[0].tile.opacity = 1;
+  emit("update-viewport");
+  expect(poster.hidden).toBe(true);
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+it("accepts gestures before metadata and attaches detail to the same live viewport", () => {
+  const {
+    addTiledImage,
+    supplyMetadata,
+    viewport,
+    drawPreview,
+    zoomIn,
+    emit,
+    detail,
+    destroy,
+  } = mount("mona", true, true);
+  drawPreview();
+  expect(addTiledImage).not.toHaveBeenCalled();
+  zoomIn();
+  viewport.panBy(new OSD.Point(0, 0.05), true);
+  const zoom = viewport.getZoom(true);
+  const center = viewport.getCenter(true);
+  supplyMetadata();
+  expect(addTiledImage).toHaveBeenCalledTimes(1);
+  act(() => addTiledImage.mock.calls[0][0].success());
+  detail.getFullyLoaded.mockReturnValue(true);
+  emit("update-viewport");
+  expect(sdk.open).toHaveBeenCalledOnce();
+  expect(destroy).not.toHaveBeenCalled();
+  expect(viewport.getZoom(true)).toBe(zoom);
+  expect(viewport.getCenter(true)).toEqual(center);
+  expect(screen.queryByRole("status")).toBeNull();
+});

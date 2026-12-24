@@ -129,14 +129,6 @@
     border-radius: 5px;
   }
 }
-.viewerLoading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--paper);
-  background: var(--dark);
-}
 .contentStatus {
   padding: 24px;
   display: grid;
