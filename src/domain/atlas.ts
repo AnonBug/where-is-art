@@ -221,6 +221,31 @@ export type Scope =
   | "category:foreign"
   | "favorites";
 
+// Project the web catalog only after supplemental images and the current
+// media policy have been applied. A detail tile alone cannot open a viewer.
+export function browsableCatalog(index: CatalogIndex): CatalogIndex {
+  const visible = new Set<string>();
+  for (const image of index.images) {
+    if (
+      (image.role === "whole" || image.role === "reference") &&
+      image.thumbnail.url.trim()
+    )
+      visible.add(image.artworkId);
+  }
+  return {
+    ...index,
+    artworks: index.artworks.filter((work) => visible.has(work.id)),
+    holdings: index.holdings.filter((item) => visible.has(item.artworkId)),
+    images: index.images.filter((image) => visible.has(image.artworkId)),
+    topics: index.topics
+      .map((topic) => ({
+        ...topic,
+        artworkIds: topic.artworkIds.filter((id) => visible.has(id)),
+      }))
+      .filter((topic) => topic.artworkIds.length > 0),
+  };
+}
+
 export function scopeWorks<T extends ArtworkSummary>(
   data: Omit<BrowseAtlas, "artworks"> & { artworks: T[] },
   scope: string,
@@ -228,13 +253,11 @@ export function scopeWorks<T extends ArtworkSummary>(
 ): T[] {
   if (scope === "favorites") {
     const byId = new Map(data.artworks.map((work) => [work.id, work]));
-    // Keep saved records without images reachable, and retain unknown saved IDs
-    // in storage so a later catalog update can restore them.
+    // Never remove IDs from storage when a record drops out of the catalog.
     return [...favorites]
       .reverse()
       .flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
   }
-  // Match the mini program: a hidden/missing image does not remove its record.
   const visible = data.artworks;
   const [kind, id] = scope.split(":");
   if (kind === "topic") {

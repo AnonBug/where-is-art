@@ -306,15 +306,15 @@ it("reactively clears cached lists/details and a late detail response after a re
   value = doc("hidden", "v2");
   await act(() => policy.refresh());
   await act(async () => resolveDetail({ work, images: [] }));
-  await waitFor(() =>
-    expect(view.result.current.detail.data?.images).toHaveLength(0),
-  );
+  expect(view.result.current.detail.data).toBeUndefined();
+  expect(view.result.current.catalog.data?.artworks).toHaveLength(0);
   expect(view.result.current.catalog.data?.images).toHaveLength(0);
   value = doc("view_only", "v3");
   await act(() => policy.refresh());
   await waitFor(() =>
     expect(view.result.current.detail.data?.images).toHaveLength(1),
   );
+  expect(view.result.current.catalog.data?.artworks[0]?.id).toBe(work.id);
   expect(
     fetcher.mock.calls.filter(([url]) => url.endsWith(work.id + ".json")),
   ).toHaveLength(1);

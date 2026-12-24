@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { type CatalogIndex } from "../domain/atlas";
+import { browsableCatalog, type CatalogIndex } from "../domain/atlas";
 import { loadCatalog } from "./contentDelivery";
 let cached: CatalogIndex | undefined;
 let pending: Promise<CatalogIndex> | undefined;
@@ -43,7 +43,7 @@ export function useContent() {
     };
   }, [attempt]);
   const visible = useMemo(
-    () => (data?.media ? data.media.index() : data),
+    () => data && browsableCatalog(data.media?.index() ?? data),
     [data, policyState],
   );
   return { data: visible, error, retry: () => setAttempt((n) => n + 1) };
