@@ -20,6 +20,9 @@ const resource = z.object({
   height: z.number(),
   bytes: z.number(),
 });
+const browseResource = resource
+  .omit({ bytes: true })
+  .partial({ width: true, height: true });
 const delivery = z.discriminatedUnion("kind", [
   resource.extend({ kind: z.literal("image"), format: z.string() }),
   z.object({
@@ -171,7 +174,10 @@ export const browseAtlasSchema = atlasSchema.extend({
   ),
   images: z.array(
     imageSchema.pick({ id: true, artworkId: true, role: true }).extend({
-      thumbnail: z.object({ url: z.string() }),
+      width: z.number().optional(),
+      height: z.number().optional(),
+      thumbnail: browseResource,
+      preview: browseResource.optional(),
       publicationStatus: z.enum(["cleared", "review-required"]).optional(),
       rights: rights.optional(),
     }),

@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { loadEnv } from "vite";
+import { siblingPreview, prefersPreview } from "../src/domain/feedFrame.ts";
 import {
   atlasSchema,
   catalogIndexSchema,
@@ -48,6 +49,23 @@ async function getBytes(url) {
       },
     );
   return Buffer.from(await response.arrayBuffer());
+}
+
+// Keep the shared catalog format and its checksums intact. The verified index
+// contains whole/reference images in catalog order. Store width as a percentage
+// of height, negated when a pre-cropped thumbnail needs the full-frame preview.
+export function feedSizes(catalog, detailBase) {
+  const ratios = [];
+  const exceptions = {};
+  for (const { role, width, height, thumbnail, preview } of catalog.images) {
+    if (role === "detail") continue;
+    const ratio = width / height;
+    const cropped = prefersPreview({ thumbnail, preview }, ratio);
+    if (cropped && siblingPreview(thumbnail.url) !== preview.url)
+      exceptions[ratios.length] = preview.url;
+    ratios.push(Math.max(1, Math.round(ratio * 100)) * (cropped ? -1 : 1));
+  }
+  return { detailBase, ratios, exceptions };
 }
 
 export async function checkAppContent({
@@ -141,6 +159,7 @@ export async function checkAppContent({
     localRevision: revision,
     currentRevision: pointer.revision,
     artworkCount: catalog.artworks.length,
+    feed: feedSizes(catalog, index.detailBase),
   };
 }
 
@@ -160,6 +179,8 @@ if (
     localCatalog: JSON.parse(await fs.readFile("public/catalog.json", "utf8")),
     localIndex: await fs.readFile("public/catalog-index.json"),
   });
+  await fs.mkdir("output", { recursive: true });
+  await fs.writeFile("output/feed-sizes.json", JSON.stringify(result.feed));
   console.log(
     `前端发布检查通过：仓库内容 ${result.localRevision} 已上传；线上内容 ${result.currentRevision}（${result.artworkCount} 件作品）与当前前端兼容。`,
   );

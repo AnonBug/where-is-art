@@ -75,10 +75,13 @@ export function IconButton({
 export function ArtworkImage({
   src,
   alt,
+  fallbackSrc,
   ...props
-}: ImgHTMLAttributes<HTMLImageElement>) {
-  const [failed, setFailed] = useState(false);
-  return failed || !src ? (
+}: ImgHTMLAttributes<HTMLImageElement> & { fallbackSrc?: string }) {
+  const [failures, setFailures] = useState(0);
+  const source =
+    failures === 0 ? src : failures === 1 ? fallbackSrc : undefined;
+  return !source ? (
     <span
       className={s.imageFallback}
       role="img"
@@ -89,10 +92,10 @@ export function ArtworkImage({
   ) : (
     <img
       {...props}
-      src={assetUrl(src)}
+      src={assetUrl(source)}
       alt={alt}
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={() => setFailures((count) => count + 1)}
     />
   );
 }

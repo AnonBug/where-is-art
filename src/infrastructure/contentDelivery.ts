@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { version } from "../../package.json";
 import localDirectory from "../../content/topic-directory.json";
+import { rememberFeedSizes } from "./feedImages";
 import { createMediaPolicy } from "./mediaPolicy";
 import { createMediaSession, mediaArchiveSchema } from "./mediaSession";
 import {
@@ -71,6 +72,7 @@ export async function loadCatalog(): Promise<CatalogIndex> {
       ))
   )
     throw new Error("内容数据校验未通过");
+  rememberFeedSizes(data);
   const index = { ...data, contentBase, directoryTopicIds: directory.topicIds };
   if (!remoteRoot) return index;
   // These mutable documents are shared with the mini program. The immutable

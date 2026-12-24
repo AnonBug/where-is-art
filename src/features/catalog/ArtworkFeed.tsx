@@ -2,17 +2,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "../../application/session";
 import {
   artistLabel,
-  primaryImage,
+  type ImageSummary,
   type ArtworkSummary,
   type BrowseAtlas,
 } from "../../domain/atlas";
 import { ArtworkImage, EmptyState, Icon } from "../../shared/ui";
+import {
+  feedFrame,
+  feedSource,
+  measureFeedImage,
+} from "../../infrastructure/feedImages";
+import { frameRatio } from "../../domain/feedFrame";
+import { useArtworkGrid } from "./useArtworkGrid";
 import { useSavedScroll } from "./Catalog";
 import s from "./ArtworkFeed.module.scss";
 
 const PAGE_SIZE = 36;
 function indexImages(images: BrowseAtlas["images"]) {
-  const map = new Map<string, ReturnType<typeof primaryImage>>();
+  const map = new Map<string, ImageSummary>();
   for (const image of images) {
     if (
       !map.has(image.artworkId) &&
@@ -74,6 +81,44 @@ export function BrowseHeader({
   );
 }
 
+function ArtworkCover({
+  image,
+  eager,
+}: {
+  image?: ImageSummary;
+  eager: boolean;
+}) {
+  const [frame, setFrame] = useState(() => image && feedFrame(image));
+  const thumbnail = image?.thumbnail.url;
+  return (
+    <span
+      className={`${s.image} ${s.cover}`}
+      style={{ aspectRatio: frameRatio(frame?.ratio ?? 1) }}
+    >
+      <ArtworkImage
+        src={
+          frame?.preview ? feedSource(frame.preview, frame.ratio) : thumbnail
+        }
+        fallbackSrc={frame?.preview ? thumbnail : undefined}
+        alt=""
+        loading={eager ? "eager" : "lazy"}
+        onLoad={({ currentTarget: img }) => {
+          if (image && !feedFrame(image)) {
+            setFrame(
+              measureFeedImage(
+                image,
+                img.naturalWidth,
+                img.naturalHeight,
+                frame?.preview,
+              ),
+            );
+          }
+        }}
+      />
+    </span>
+  );
+}
+
 export function ArtworkFeed({
   data,
   works,
@@ -86,11 +131,12 @@ export function ArtworkFeed({
   onSelect: (work: ArtworkSummary) => void;
 }) {
   const scrollKey = `feed:${scope}`;
-  const scroll = useSavedScroll(scrollKey);
   const more = useRef<HTMLButtonElement>(null);
   const [limit, setLimit] = useState(
     () => useSession.getState().feedLimits[scope] ?? PAGE_SIZE,
   );
+  const grid = useArtworkGrid(works, limit);
+  const scroll = useSavedScroll(scrollKey);
   const images = useMemo(() => indexImages(data.images), [data.images]);
   const collections = useMemo(() => {
     const names = new Map(data.venues.map((venue) => [venue.id, venue.name]));
@@ -132,7 +178,7 @@ export function ArtworkFeed({
           )}
         </EmptyState>
       )}
-      <div className={s.grid}>
+      <div ref={grid} className={s.grid}>
         {works.slice(0, limit).map((work, index) => {
           const image = images.get(work.id);
           return (
@@ -142,13 +188,7 @@ export function ArtworkFeed({
               data-artwork-id={work.id}
               onClick={() => onSelect(work)}
             >
-              <span className={s.image}>
-                <ArtworkImage
-                  src={image?.thumbnail.url}
-                  alt=""
-                  loading={index < 6 ? "eager" : "lazy"}
-                />
-              </span>
+              <ArtworkCover key={image?.id} image={image} eager={index < 6} />
               <span className={s.copy}>
                 <strong>{work.title}</strong>
                 <span>{artistLabel(data, work)}</span>
