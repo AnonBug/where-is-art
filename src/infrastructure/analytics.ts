@@ -143,3 +143,15 @@ export function trackSearchSelection(work: { id: string; title: string }) {
     data: { artwork: `${work.title} [${work.id}]`.slice(0, 500) },
   });
 }
+
+export type MiniAppEvent =
+  | "miniapp_popup_show"
+  | "miniapp_popup_close"
+  | "miniapp_copy_success"
+  | "miniapp_copy_fail"
+  | "miniapp_qrcode_show"
+  | "miniapp_entry_click";
+
+export function trackMiniApp(name: MiniAppEvent, data: Payload) {
+  if (currentPage) send(currentPage, { name, data });
+}

@@ -14,6 +14,7 @@ import {
 } from "../../domain/atlas";
 import { ArtworkImage, EmptyState, Icon, IconButton } from "../../shared/ui";
 import s from "./Catalog.module.scss";
+import { MiniAppEntry } from "../miniapp/MiniAppEntry";
 import { AiSearch, useAiSearch } from "./AiSearch";
 import searchStyles from "./AiSearch.module.scss";
 import localDirectory from "../../../content/topic-directory.json";
@@ -109,6 +110,7 @@ interface Props {
   favoriteWorks?: ArtworkSummary[];
   storageError?: boolean;
   navigationOnly?: boolean;
+  onMiniApp?: () => void;
   onClose?: () => void;
 }
 export function Catalog({
@@ -128,6 +130,7 @@ export function Catalog({
   favoriteWorks = [],
   storageError = false,
   navigationOnly = false,
+  onMiniApp,
   onClose,
 }: Props) {
   const searchOpen = useAiSearch((state) => state.open);
@@ -374,6 +377,7 @@ export function Catalog({
         </>
       )}
       <footer className={s.registration}>
+        {!searchOpen && onMiniApp && <MiniAppEntry onClick={onMiniApp} />}
         <a
           href="https://beian.miit.gov.cn/"
           target="_blank"

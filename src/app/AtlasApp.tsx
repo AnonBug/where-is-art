@@ -27,6 +27,8 @@ import {
   type Category,
 } from "../domain/atlas";
 import { useCompact } from "../platform/usePlatform";
+import { miniApp } from "../features/miniapp/config";
+import { useMiniAppGuide } from "../features/miniapp/useMiniAppGuide";
 import { Catalog } from "../features/catalog/Catalog";
 import {
   ArtworkFeed,
@@ -146,6 +148,22 @@ export function AtlasApp() {
   );
   const summary = data?.artworks.find((w) => w.id === requestedId);
   const work = content.data?.work;
+  const searchOpen = useAiSearch((state) => state.open);
+  const guide = useMiniAppGuide({
+    page: isViewer
+      ? "viewer"
+      : isDetail
+        ? "detail"
+        : ["catalog", "topics", "works", "map"].includes(path[0])
+          ? path[0]
+          : "other",
+    routeKey: location.key,
+    workId: content.data?.images.length ? work?.id : undefined,
+    compact,
+    blocked: catalogOpen || (!compact && searchOpen),
+    coverAvailable: () =>
+      !!data?.images.some((image) => image.id === miniApp.cover.id),
+  });
   const selected = canonicalArtworkId(
     isDetail || isViewer ? path[1] : search.get("artwork") || undefined,
   );
@@ -363,6 +381,14 @@ export function AtlasApp() {
       scope={scope}
       compact={compact}
       navigationOnly
+      onMiniApp={
+        panel
+          ? undefined
+          : () => {
+              if (compact) closeCatalog();
+              guide.open();
+            }
+      }
       onClose={compact ? closeCatalog : undefined}
       topicId={topicId}
       selected={selected}
@@ -653,6 +679,7 @@ export function AtlasApp() {
             onToggleFavorite={() => toggleFavorite(work.id)}
             storageError={storageError}
             onBack={back}
+            onZoomIn={guide.onZoomIn}
             onInfo={() =>
               isInfo
                 ? back()
@@ -693,6 +720,7 @@ export function AtlasApp() {
       {isInfo && (
         <ArtworkInfoPanel onClose={back}>{information}</ArtworkInfoPanel>
       )}
+      {guide.dialog}
     </main>
   );
 }

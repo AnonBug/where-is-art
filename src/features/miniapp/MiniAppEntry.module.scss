@@ -1,0 +1,25 @@
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  width: 100%;
+  padding: 0 8px;
+  margin-bottom: 6px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--ink);
+  background: transparent;
+  font-size: 14px;
+
+  svg:first-child {
+    color: var(--green);
+  }
+  svg:last-child {
+    margin-left: auto;
+    color: var(--muted);
+  }
+  &:hover {
+    background: var(--sage);
+  }
+}

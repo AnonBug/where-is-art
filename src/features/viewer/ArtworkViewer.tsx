@@ -22,6 +22,7 @@ interface Props {
   infoOpen: boolean;
   onBack: () => void;
   onInfo: () => void;
+  onZoomIn?: () => void;
   onCanvasInteraction?: () => void;
   onAsset: (id: string) => void;
   favorite?: boolean;
@@ -36,6 +37,7 @@ export default function ArtworkViewer({
   infoOpen,
   onBack,
   onInfo,
+  onZoomIn,
   onCanvasInteraction,
   onAsset,
   favorite = false,
@@ -151,7 +153,10 @@ export default function ArtworkViewer({
         if (!dead) setControlsHidden((hidden) => !hidden);
       }, DOUBLE_CLICK_DELAY);
     });
-    v.addHandler("canvas-double-click", cancelToggle);
+    v.addHandler("canvas-double-click", (event) => {
+      cancelToggle();
+      if (!event.shift) onZoomIn?.();
+    });
     const suppressGestureTap = () => {
       suppressTap.current = true;
       cancelToggle();
@@ -160,8 +165,14 @@ export default function ArtworkViewer({
       dragDistance.current += Math.hypot(delta.x, delta.y);
       if (dragDistance.current > TAP_MOVE_TOLERANCE) suppressGestureTap();
     });
-    v.addHandler("canvas-pinch", suppressGestureTap);
-    v.addHandler("canvas-scroll", suppressGestureTap);
+    v.addHandler("canvas-pinch", (event) => {
+      suppressGestureTap();
+      if (event.distance > event.lastDistance) onZoomIn?.();
+    });
+    v.addHandler("canvas-scroll", (event) => {
+      suppressGestureTap();
+      if (event.scroll > 0) onZoomIn?.();
+    });
     function updateZoomLimit() {
       // 100% means fit-to-window. Allow at least 400% even for small images,
       // while retaining the higher native-resolution limit of detailed works.
@@ -319,6 +330,7 @@ export default function ArtworkViewer({
     setPicker(false);
     const v = viewer.current;
     if (!v) return;
+    if (factor > 1) onZoomIn?.();
     v.viewport.zoomBy(factor);
     v.viewport.applyConstraints();
   }
