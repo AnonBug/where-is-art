@@ -87,7 +87,7 @@ export default function MiniAppDialog({
   return (
     <dialog
       ref={dialog}
-      className={s.dialog}
+      className={showCode ? `${s.dialog} ${s.scanMode}` : s.dialog}
       aria-labelledby="miniapp-title"
       aria-modal="true"
       onKeyDown={(event) => {
@@ -122,14 +122,14 @@ export default function MiniAppDialog({
         />
         <div className={s.body}>
           <h2 id="miniapp-title">{miniApp.title}</h2>
-          <p className={s.subtitle}>{miniApp.subtitle}</p>
+          {!showCode && <p className={s.subtitle}>{miniApp.subtitle}</p>}
           <p className={s.note}>{miniApp.note}</p>
           {showCode && (
             <figure className={s.code}>
               <img
                 src={miniApp.qrCodeUrl}
-                width="168"
-                height="168"
+                width="215"
+                height="215"
                 alt={miniApp.name + "小程序码"}
                 onLoad={(event) => {
                   if (event.currentTarget.naturalWidth)
@@ -137,22 +137,32 @@ export default function MiniAppDialog({
                 }}
                 onError={() => setCodeFailed(true)}
               />
-              <figcaption>{miniApp.scan}</figcaption>
+              <figcaption>
+                <WeChatIcon />
+                {miniApp.scan}
+              </figcaption>
             </figure>
           )}
-          <div className={s.name}>
-            <WeChatIcon />
-            <input
-              ref={input}
-              aria-label="小程序名称"
-              value={miniApp.name}
-              readOnly
-              onClick={(event) => event.currentTarget.select()}
-            />
+          <div className={s.actions}>
+            <div className={s.name}>
+              {!showCode && <WeChatIcon />}
+              <input
+                ref={input}
+                aria-label="小程序名称"
+                value={miniApp.name}
+                readOnly
+                onClick={(event) => event.currentTarget.select()}
+              />
+            </div>
+            <button
+              className={s.primary}
+              onClick={copy}
+              disabled={busy}
+              aria-label={miniApp.copy}
+            >
+              {showCode ? miniApp.copyShort : miniApp.copy}
+            </button>
           </div>
-          <button className={s.primary} onClick={copy} disabled={busy}>
-            {miniApp.copy}
-          </button>
           <p role="status" className={s.status}>
             {result !== undefined &&
               (result ? miniApp.success : miniApp.failure)}

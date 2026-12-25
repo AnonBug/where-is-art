@@ -14,7 +14,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
   miniApp.autoEnabled = true;
-  miniApp.qrCodeUrl = "";
 });
 
 it("counts unique works across refreshes, without turning reloads into revisits", () => {
@@ -22,9 +21,8 @@ it("counts unique works across refreshes, without turning reloads into revisits"
   first.view("mona");
   first.view("mona");
   const reload = createVisit();
-  reload.view("anne");
   expect(reload.reason()).toBeUndefined();
-  reload.view("supper");
+  reload.view("anne");
   expect(reload.reason()).toBe("artwork_count");
   miniApp.autoEnabled = false;
   expect(reload.reason()).toBeUndefined();
@@ -38,23 +36,31 @@ it("counts unique works across refreshes, without turning reloads into revisits"
   expect(next.reason()).toBe("return_visit");
 });
 
-it("requires zoom and more than 60 visible seconds, ignoring background time", () => {
+it("requires zoom and 30 visible seconds, ignoring background time", () => {
   vi.useFakeTimers();
   const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
   const visit = createVisit();
   visit.view("mona");
-  vi.advanceTimersByTime(30000);
+  vi.advanceTimersByTime(15000);
   hidden.mockReturnValue(true);
   visit.visibility();
   vi.advanceTimersByTime(90000);
   hidden.mockReturnValue(false);
   visit.visibility();
-  vi.advanceTimersByTime(30000);
-  expect(visit.stats().seconds).toBe(60);
+  vi.advanceTimersByTime(14999);
+  expect(visit.stats().seconds).toBe(29);
   visit.zoom();
   expect(visit.reason()).toBeUndefined();
   vi.advanceTimersByTime(1);
   expect(visit.reason()).toBe("active_zoom");
+});
+
+it("does not prompt for a single artwork on time alone", () => {
+  vi.useFakeTimers();
+  const visit = createVisit();
+  visit.view("mona");
+  vi.advanceTimersByTime(60000);
+  expect(visit.reason()).toBeUndefined();
 });
 
 it.each([7, 30])(
@@ -115,11 +121,14 @@ it("reports a configured desktop code only once after loading and never on mobil
     onCodeShown: vi.fn(),
     onShow: () => true,
   };
-  miniApp.qrCodeUrl = "/test-only.jpg";
   const { rerender } = render(<MiniAppDialog {...props} compact />);
   expect(screen.queryByAltText(/小程序码/)).toBeNull();
+  expect(screen.queryByText(miniApp.scan)).toBeNull();
+  expect(screen.getByRole("button", { name: miniApp.copy })).toBeTruthy();
   rerender(<MiniAppDialog {...props} />);
   const code = screen.getByAltText(/小程序码/);
+  expect(code.getAttribute("src")).toBe(miniApp.qrCodeUrl);
+  expect(screen.getByText(miniApp.scan)).toBeTruthy();
   expect(props.onCodeShown).not.toHaveBeenCalled();
   Object.defineProperty(code, "naturalWidth", { value: 430 });
   fireEvent.load(code);
@@ -127,6 +136,8 @@ it("reports a configured desktop code only once after loading and never on mobil
   expect(props.onCodeShown).toHaveBeenCalledTimes(1);
   fireEvent.error(code);
   expect(screen.queryByAltText(/小程序码/)).toBeNull();
+  expect(screen.queryByText(miniApp.scan)).toBeNull();
+  expect(screen.getByRole("button", { name: miniApp.copy })).toBeTruthy();
   expect(screen.getByDisplayValue(miniApp.name)).toBeTruthy();
   expect(props.onCodeShown).toHaveBeenCalledTimes(1);
 });

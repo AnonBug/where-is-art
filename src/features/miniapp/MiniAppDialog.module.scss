@@ -60,20 +60,38 @@
   line-height: 1.6;
   margin-top: 10px;
 }
-.note,
-.code figcaption {
+.note {
   color: var(--muted);
   margin-top: 5px;
   font-size: 13px;
   line-height: 1.6;
 }
 .code {
-  margin: 18px 0 0;
+  margin: 22px 0 0;
   img {
     display: block;
     margin: auto;
+    box-sizing: content-box;
+    padding: 10px;
+    background: white;
+    border-radius: 14px;
+    box-shadow:
+      0 2px 12px #253c3b0d,
+      0 0 0 1px #253c3b0d;
     object-fit: contain;
-    border-radius: 6px;
+  }
+  figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.5;
+    svg {
+      color: #15965a;
+    }
   }
 }
 .name {
@@ -113,9 +131,6 @@
       outline-offset: 3px;
     }
   }
-}
-.code + .name {
-  margin-top: 12px;
 }
 .primary,
 .resume {
@@ -158,7 +173,7 @@
     padding-block: 18px 8px;
   }
 }
-.close:first-child + .body {
+:where(.close:first-child) + .body {
   padding-top: 48px;
 }
 @media (max-height: 490px) {
@@ -171,12 +186,83 @@
   .body h2 {
     font-size: 21px;
   }
-  .cover {
+  .dialog:not(.scanMode) .cover,
+  .scanMode .note {
     display: none;
   }
 }
 @media (max-height: 490px) and (max-width: 380px) {
   .body {
     padding-top: 45px;
+  }
+}
+.scanMode {
+  width: fit-content;
+  .sheet {
+    display: flex;
+  }
+  .cover {
+    width: 248px;
+    height: auto;
+  }
+  .body {
+    width: 372px;
+    padding: 38px 28px 16px;
+  }
+  .note {
+    font-size: 14px;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 3px;
+  }
+  .name {
+    margin: 0;
+    &::before,
+    &::after {
+      display: none;
+    }
+    input {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+  }
+  .primary {
+    width: auto;
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: 14px;
+    background: transparent;
+    color: var(--accent);
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+  .resume {
+    margin-top: 12px;
+    min-height: 36px;
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  @media (max-height: 580px) {
+    .body {
+      padding-block: 22px 10px;
+    }
+    .code {
+      margin-top: 14px;
+      img {
+        width: clamp(156px, 38dvh, 215px);
+        height: auto;
+      }
+      figcaption {
+        margin-top: 12px;
+      }
+    }
+    .resume {
+      margin-top: 4px;
+    }
   }
 }

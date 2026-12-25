@@ -1,13 +1,14 @@
+import qrCodeUrl from "./wechat-code.jpg";
+
 const name = "虫子的艺术小筑";
 
 export const miniApp = {
   autoEnabled: true,
-  artworkThreshold: 3,
-  activeSeconds: 60,
+  artworkThreshold: 2,
+  activeSeconds: 30,
   dismissDays: 7,
   copyDays: 30,
-  // Use the original WeChat code URL. Leave empty for copy-only mode.
-  qrCodeUrl: "",
+  qrCodeUrl,
   cover: {
     id: "van-gogh-q1432536-whole",
     src: "media/masters/van-gogh-q1432536/b2e63c25e9f7/preview.webp",
@@ -18,8 +19,9 @@ export const miniApp = {
   title: "把美术馆装进口袋",
   subtitle: "在微信里，随时随地高清看画",
   note: "2.4 万幅中外名画，免费免登录",
-  scan: "微信扫码看画",
+  scan: "微信扫一扫，在手机上看画",
   copy: "复制小程序名称",
+  copyShort: "复制名称",
   resume: "继续看画",
   close: "关闭小程序引导",
   success: `已复制「${name}」，打开微信搜索即可。`,

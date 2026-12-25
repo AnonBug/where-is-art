@@ -76,7 +76,7 @@ export function createVisit() {
         return;
       }
       if (works.size >= miniApp.artworkThreshold) return "artwork_count";
-      if (zoomed && activeMs() > miniApp.activeSeconds * 1000)
+      if (zoomed && activeMs() >= miniApp.activeSeconds * 1000)
         return "active_zoom";
       if (returning) return "return_visit";
     },
