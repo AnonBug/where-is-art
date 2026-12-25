@@ -167,6 +167,17 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
 ) {
+  // Only the standalone 2026-12-25 notice has no app or OSS dependencies.
+  // Any change to the entry point, including reopening, restores every check.
+  const noticeSha256 =
+    "28622c0f3cce373b2cb5a2d4d1d846923f84be3dbad04d84f3c923fb8947b481";
+  const entry = await fs.readFile("index.html");
+  if (sha256(entry) === noticeSha256) {
+    assert.doesNotMatch(entry.toString(), /<script\b|\bsrc\s*=|\burl\s*\(/i);
+    console.log("已核验独立维护公告，无需加载 OSS 作品目录。");
+    process.exit(0);
+  }
+
   // Retain the existing remote availability, index checksum and CORS checks.
   execFileSync(process.execPath, ["scripts/publish-content.mjs", "--verify"], {
     stdio: "inherit",
