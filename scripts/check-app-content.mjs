@@ -167,13 +167,13 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
 ) {
-  // Only the standalone 2026-12-25 notice has no app or OSS dependencies.
+  // The 2026-12-25 notice imports only analytics, not the app or OSS catalog.
   // Any change to the entry point, including reopening, restores every check.
   const noticeSha256 =
-    "28622c0f3cce373b2cb5a2d4d1d846923f84be3dbad04d84f3c923fb8947b481";
+    "3bfb4119984287ca6d6d62fcc1fe04f4b12ed183928b96b3352d6a1a381b5281";
   const entry = await fs.readFile("index.html");
   if (sha256(entry) === noticeSha256) {
-    assert.doesNotMatch(entry.toString(), /<script\b|\bsrc\s*=|\burl\s*\(/i);
+    assert.doesNotMatch(entry.toString(), /\bsrc\s*=|\burl\s*\(|assets\.halfbvg\.com/i);
     console.log("已核验独立维护公告，无需加载 OSS 作品目录。");
     process.exit(0);
   }

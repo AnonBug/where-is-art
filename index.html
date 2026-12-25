@@ -131,5 +131,12 @@
       <p class="tip mobile">打开浏览器菜单，选择「添加书签」或「收藏」</p>
     </main>
     <footer><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">豫ICP备2026061510号-1</a></footer>
+    <script type="module">
+      import { trackPage } from "/src/infrastructure/analytics.ts";
+      trackPage({
+        url: "/where-is-art/#/maintenance",
+        title: "维护公告 · 看会儿画",
+      });
+    </script>
   </body>
 </html>
